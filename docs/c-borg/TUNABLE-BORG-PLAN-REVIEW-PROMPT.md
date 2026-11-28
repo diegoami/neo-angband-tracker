@@ -17,13 +17,13 @@ be tuned and compared by experiment (survival and progress), built on what the
 original C Borg knows rather than from scratch, but not bound to its decisions.
 Two repositories share that goal:
 
-- diegoami/better-borg-c: a native C Angband/Borg product at upstream
+- diegoami/patched-borg-c: a native C Angband/Borg product at upstream
   e473720ed88a0f0c7ca66815cef3000eb4a38bc3, carrying verified bug fixes from
   neo-angband-tracker, with a native measurement runner and death dossiers.
 - diegoami/borg-rs: a faithful Rust port of the C Borg, verified by
   byte-identical key streams against the C Borg on seed suites.
 
-The plan recommends: first carry better-borg-c's fixes into borg-rs (step R1,
+The plan recommends: first carry patched-borg-c's fixes into borg-rs (step R1,
 with a deliberately light check); then expose parameters with C-Borg defaults
 (identity at defaults), tune by racing on frozen seed sets, and replace modules
 one at a time behind switches; both repositories share one parameter table,
@@ -42,10 +42,10 @@ the full review below on what changed.
 - docs/c-borg/TUNABLE-BORG-PLAN.md (the plan under review)
 - docs/c-borg/BORG_SPEC.md (the C Borg specification the plan relies on; on
   PR #317 if it is not yet on master)
-- better-borg-c: README.md, PLAN.md, RULES.md, AGENTS.md, patches/series.json,
+- patched-borg-c: README.md, PLAN.md, RULES.md, AGENTS.md, patches/series.json,
   docs/measurement/README.md, BASELINE-V1.md, DEEP-IMPACT-V2.md,
   IMPACT-MILESTONE2.md, docs/deaths/
-  (gh api repos/diegoami/better-borg-c/contents/<path>, or a read-only clone
+  (gh api repos/diegoami/patched-borg-c/contents/<path>, or a read-only clone
   in your own scratch directory)
 - borg-rs: README.md, CLAUDE.md, docs/REVIEW.md, docs/STATUS.md,
   docs/harness.md, harness/suites/*, borg-rs/src/state.rs (the local checkout
@@ -58,7 +58,7 @@ the full review below on what changed.
 
 Verify each, and report accurate / inaccurate / arguable with the source:
 
-- better-borg-c: number of carried fixes and their order (patches/series.json);
+- patched-borg-c: number of carried fixes and their order (patches/series.json);
   runner behaviour (determinism, outcome classes, observer instrumentation);
   run cost (about 95–113 s per 400,000 engine turns, 8–15 s per 20,000);
   cohort sizes used so far; the scope rules the plan says must change
@@ -88,7 +88,7 @@ Verify each, and report accurate / inaccurate / arguable with the source:
   measure instead?
 - The harness: are the four levels the right ones? Is the situation suite
   useful while the Borg's memory cannot be restored on load? Is borgh the
-  right shared frontend, given that better-borg-c's runner uses the test
+  right shared frontend, given that patched-borg-c's runner uses the test
   frontend and an observer build?
 - The search: are screening, then racing, then held-out confirmation
   appropriate for noisy, censored, expensive runs? What would you change?
@@ -96,7 +96,7 @@ Verify each, and report accurate / inaccurate / arguable with the source:
 ## 3. Challenge R1, the first step
 
 The owner asked for a light check: port all fixes one commit each, compare
-the borg-rs suites once against a better-borg-c build of the same carries,
+the borg-rs suites once against a patched-borg-c build of the same carries,
 bisect only on divergence, no per-fix native scenarios, and a side-by-side
 read for fixes the suites never reach.
 
@@ -107,8 +107,8 @@ read for fixes the suites never reach.
   that would catch a wrong translation the suites miss? Do not propose
   anything heavier than needed. The owner considers per-fix scenarios
   overkill.
-- Does comparing against "a better-borg-c build of the same carries" need the
-  borgh frontend in better-borg-c? If so, say what that costs.
+- Does comparing against "a patched-borg-c build of the same carries" need the
+  borgh frontend in patched-borg-c? If so, say what that costs.
 
 ## 4. Feasibility, scope and risk
 

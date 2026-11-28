@@ -19,7 +19,7 @@ start from, plus our session documentation.
    Borg's specification and the plan for a tunable Borg live here. So do the
    ideas for early-game experiments and quick gains, filed as enhancement
    issues. Other repositories build on this:
-   - [better-borg-c](https://github.com/diegoami/better-borg-c): a native C
+   - [patched-borg-c](https://github.com/diegoami/patched-borg-c): a native C
      Angband/Borg product that carries the fixes verified here;
    - [borg-rs](https://github.com/diegoami/borg-rs) and
      [borg-reborn-rs](https://github.com/diegoami/borg-reborn-rs): the two
