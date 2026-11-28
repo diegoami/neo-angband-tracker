@@ -1,10 +1,10 @@
-*better-borg-c and borg-rs · evaluation and plan · revision 3, 2026-11-07*
+*patched-borg-c and borg-rs · evaluation and plan · revision 3, 2026-11-07*
 
-> This file is the reviewable source of the plan; a rendered copy is published as a private page for the owner. Revision 2 answered the review in [#360](https://github.com/diegoami/neo-angband-tracker/issues/360) of revision 1 (`7e008cc93`); revision 3 answers the re-review of revision 2 (`e3c4fefae`) on [PR #361](https://github.com/diegoami/neo-angband-tracker/pull/361). Live state (issues, labels, carries) belongs to the boards of neo-angband-tracker, better-borg-c and borg-rs, not to this file.
+> This file is the reviewable source of the plan; a rendered copy is published as a private page for the owner. Revision 2 answered the review in [#360](https://github.com/diegoami/neo-angband-tracker/issues/360) of revision 1 (`7e008cc93`); revision 3 answers the re-review of revision 2 (`e3c4fefae`) on [PR #361](https://github.com/diegoami/neo-angband-tracker/pull/361). Live state (issues, labels, carries) belongs to the boards of neo-angband-tracker, patched-borg-c and borg-rs, not to this file.
 
 # Tunable Borg Plan
 
-How to get a Borg that we can tune and improve by experiment, without throwing away what the C Borg knows and without being bound to every decision it made. Two repositories share that goal: better-borg-c (native C) and borg-rs (Rust).
+How to get a Borg that we can tune and improve by experiment, without throwing away what the C Borg knows and without being bound to every decision it made. Two repositories share that goal: patched-borg-c (native C) and borg-rs (Rust).
 
 > **Recommendation.** Keep the C Borg as the working engine and grow a policy layer on top of it, in three steps that each pay off on their own:
 >
@@ -14,16 +14,16 @@ How to get a Borg that we can tune and improve by experiment, without throwing a
 >
 > Do not rewrite the Borg from scratch, and do not start with machine learning. Both throw away tested behaviour before we can measure what it is worth.
 >
-> **First step: bring the fixes into borg-rs.** Freeze an ordered manifest of better-borg-c's carries and port it to borg-rs, one commit per fix. Accept it when the borg-rs suites produce the same key logs as a C oracle built from the same manifest, with a short translation audit for every fix (R0–R1 below). From then on both repositories start from the same baseline.
+> **First step: bring the fixes into borg-rs.** Freeze an ordered manifest of patched-borg-c's carries and port it to borg-rs, one commit per fix. Accept it when the borg-rs suites produce the same key logs as a C oracle built from the same manifest, with a short translation audit for every fix (R0–R1 below). From then on both repositories start from the same baseline.
 >
 > **Two repositories, one contract.** Both use the same parameter names, profiles, seed sets, calendar policy and outcome definitions. Key-stream identity between C and Rust at the same profile is evidence that the *tested executions* agree; it does not prove every fix or parameter correct, so unreached changes keep a source review. Before building full parameter layers in both, run a small pilot in each (Phase 2a) and decide from it where new policy work lives.
 
 ## What we already have
 
-### neo-angband-tracker and better-borg-c
+### neo-angband-tracker and patched-borg-c
 
 - **A specification of the C Borg** (`docs/c-borg/BORG_SPEC.md` in neo-angband-tracker, merged with PR #317 as `8300a8521`), cited at the upstream pin `e473720`. It covers perception, the dungeon decision ladder, flow, danger, caution, depth preparation and modes: the map of where the decisions live.
-- **A bug-fixed C product.** better-borg-c carries **34** verified fixes at `702f091` (`patches/series.json`; 31 at `8a7eba1ad`), each with its source and applied commits, consumer issue, verification document and removal unit.
+- **A bug-fixed C product.** patched-borg-c carries **34** verified fixes at `702f091` (`patches/series.json`; 31 at `8a7eba1ad`), each with its source and applied commits, consumer issue, verification document and removal unit.
 - **A native measurement runner** (`tools/measure-native.py`): ordinary birth, the production game loop, both RNG states logged, an explicitly instrumented observer build. It classifies runs as death, successful completion, turn-cap survival, wall timeout, stall, crash or harness failure. Qualified repeats under recorded conditions are byte-identical; seasonal monster selection still depends on the calendar, and not every complete trajectory has been repeated. Recorded run times: about 95–113 s for 400,000 engine turns and 8–15 s for 20,000 (particular trajectories and builds, run one at a time).
 - **Death dossiers** (`docs/deaths/`) with T-minus observations from replays, plus a death-analysis plan.
 - **An external tuning language.** `borg.txt` has a formula section (lines 340–1129) with *Power*, *Depth Requirement* and *Restock Requirement* blocks. With `borg_uses_dynamic_calcs` set, `borg_power_dynamic()` replaces the **equipment and inventory** contributions to `borg_power()`, `borg_prepared_dynamic()` replaces the **static per-depth branch** of `borg_prepared()`, and `borg_restock()` dispatches to `borg_restock_dynamic()`. What stays in code: the outer `borg_power()` (the 40,000-per-prepared-depth bonus and the swap values) and the later preparation gates (king, town, the *Healing* stock, the unique gates). A formula change cannot move those.
@@ -40,7 +40,7 @@ What is missing is scale, and a tuning surface for everything else. So far the c
 
 ### How the two compare for this goal
 
-|  | better-borg-c | borg-rs |
+|  | patched-borg-c | borg-rs |
 | --- | --- | --- |
 | Bug fixes | 34 verified carries | none yet (faithful to the pin) |
 | Tracks upstream C | directly (same tree) | by porting each upstream Borg change |
@@ -70,7 +70,7 @@ The plan is **A, then B, then C or C′**: a gradual replacement in which the ex
 The plan uses three kinds of identity, and keeps them apart:
 
 - **P0, the pristine reference:** upstream `e473720`, no fixes. Used to show what a fix changed. Fixes are *meant* to break identity with P0.
-- **Bn, a carry baseline:** an immutable, ordered manifest of carries (patch IDs and their applied commits) frozen at a named better-borg-c commit. B1 is the manifest R1 starts from. A later carry does not change B1; it goes into B2, measured as a new baseline. Results stay attached to the baseline they were measured on and are never relabelled.
+- **Bn, a carry baseline:** an immutable, ordered manifest of carries (patch IDs and their applied commits) frozen at a named patched-borg-c commit. B1 is the manifest R1 starts from. A later carry does not change B1; it goes into B2, measured as a new baseline. Results stay attached to the baseline they were measured on and are never relabelled.
 - **Profile defaults:** the profile `baseline-Bn` sets every parameter to its default. Its trace must equal the Bn build's trace, byte for byte, on the identity and development seeds (never the sealed test set). That is tested equivalence on those executions, not zero risk. A parameterisation must keep integer widths, signedness, evaluation order, rounding, short-circuiting and the Borg's private-RNG draw order exactly.
 
 ## Architecture
@@ -87,7 +87,7 @@ The plan uses three kinds of identity, and keeps them apart:
 - **One outcome schema:** death (with cause), successful completion (victory), turn-cap survival, wall timeout, stall, crash and harness failure. Crashes, stalls and timeouts are operational outcomes counted per profile; they are never silently right-censored as if unrelated to the policy.
 - **Differential identity:** at a profile both repositories implement, the key streams must match on the identity and development seeds. A match is evidence for those executions only. Changes those runs do not execute keep a source review.
 - **One results store,** keyed by repository, baseline, build ID, profile hash and seed.
-- **Two frontends, kept apart in purpose:** `borgh` for population and identity runs, better-borg-c's observer build for causal evidence and death dossiers. Neither validates the other automatically.
+- **Two frontends, kept apart in purpose:** `borgh` for population and identity runs, patched-borg-c's observer build for causal evidence and death dossiers. Neither validates the other automatically.
 
 ## The first tuning surface
 
@@ -124,7 +124,7 @@ Before selection, fix a **progress floor** and a **survival tolerance** relative
 
 Fixed before the Phase 0 cohort, and the same in both repositories:
 
-- **Observe at the exact boundary.** Alive and depth status are taken at engine turn T itself, as better-borg-c's native observer does after each world-turn increment. `borgh` today checks its cap only after a returned key, and checks the cap before death, so a run can overshoot: a 100,000-turn cap has ended at 101,191. The population runner must stop exactly at T, or every result must name the common boundary rule it used instead.
+- **Observe at the exact boundary.** Alive and depth status are taken at engine turn T itself, as patched-borg-c's native observer does after each world-turn increment. `borgh` today checks its cap only after a returned key, and checks the cap before death, so a run can overshoot: a 100,000-turn cap has ended at 101,191. The population runner must stop exactly at T, or every result must name the common boundary rule it used instead.
 - **Record attainment time:** the engine turn at which the run first reached D.
 - **Score over all attempted runs.** Success is a verified victory before T, or verified alive at T having reached D. Every other run is a non-success in the primary score. Operational outcomes (stall, wall timeout, crash, harness failure) are non-successes there, are reported separately per profile, are never relabelled as deaths, and are never silently censored in the supporting survival curves.
 - **Powering:** the sample-size table above is for death rates. The composite endpoint's rate can differ substantially, so the Phase 0 pilot measures it and sizes comparisons from it.
@@ -162,15 +162,15 @@ With a two-sided test at α = 0.05 and 80 % power (normal approximation for two 
 
 **Order:** R0 and R1 come first. Phase 0 can be prepared meanwhile, but its baseline cohort runs on B1 only after R1, so that both repositories measure the same baseline.
 
-- **R0 · first.** **A C oracle for borg-rs.** Freeze the B1 manifest (ordered patch IDs and applied commits at a named better-borg-c commit; 34 carries at `702f091`). Build a scratch C oracle: the pinned engine with the B1 carries plus the `borgh` harness, wired completely (build registration, input hooks, seed and calendar handling, summaries, build identity). Adopting `borgh` permanently in better-borg-c is separate and later. Exit: the oracle reproduces borg-rs's existing pristine references when built without carries, and records its identity with carries.
-- **R1 · first.** **Carry B1 into borg-rs.** Port the manifest in order, one commit per fix, each linking its better-borg-c adoption issue. For every patch, write a short **applicability and translation audit**. Three patches fix C memory handling that Rust already owns structurally (0026 calculation reload array, 0033 operator-block arrays, 0034 calculation-token arrays): record an applicability decision instead of an artificial change. Check once, at the end: the 80 suite runs against the B1 oracle. A divergence is investigated at its first divergent key; if bisection is needed, compare each Rust prefix with the **matching C prefix**, never with the final carry set. Optionally collect lightweight counters on the changed branches in that same batch. No per-fix native scenarios. Exit: "identical on these 80 runs", plus the audit, plus the list of fixes the runs did not exercise. Expected outside suite coverage on present evidence (review #360): 0001, 0003, 0005, 0007, 0010, 0019, 0023, 0025, 0028, 0029, 0032; the "possible/unconfirmed" rows also rest on the audit until a distinguishing execution is shown.
+- **R0 · first.** **A C oracle for borg-rs.** Freeze the B1 manifest (ordered patch IDs and applied commits at a named patched-borg-c commit; 34 carries at `702f091`). Build a scratch C oracle: the pinned engine with the B1 carries plus the `borgh` harness, wired completely (build registration, input hooks, seed and calendar handling, summaries, build identity). Adopting `borgh` permanently in patched-borg-c is separate and later. Exit: the oracle reproduces borg-rs's existing pristine references when built without carries, and records its identity with carries.
+- **R1 · first.** **Carry B1 into borg-rs.** Port the manifest in order, one commit per fix, each linking its patched-borg-c adoption issue. For every patch, write a short **applicability and translation audit**. Three patches fix C memory handling that Rust already owns structurally (0026 calculation reload array, 0033 operator-block arrays, 0034 calculation-token arrays): record an applicability decision instead of an artificial change. Check once, at the end: the 80 suite runs against the B1 oracle. A divergence is investigated at its first divergent key; if bisection is needed, compare each Rust prefix with the **matching C prefix**, never with the final carry set. Optionally collect lightweight counters on the changed branches in that same batch. No per-fix native scenarios. Exit: "identical on these 80 runs", plus the audit, plus the list of fixes the runs did not exercise. Expected outside suite coverage on present evidence (review #360): 0001, 0003, 0005, 0007, 0010, 0019, 0023, 0025, 0028, 0029, 0032; the "possible/unconfirmed" rows also rest on the audit until a distinguishing execution is shown.
 - **Phase 0.** **Decide and prepare.** Owner decisions (below). Qualify the observation and scoring rule (above) in the population runner. Freeze the objective, progress floor, survival tolerance and four seed sets. Build the coordinator and results store; measure real parallel throughput and the discordant-pair rate in a pilot. Baseline cohort of about 300 seeds at 400k turns on B1 (about 9 core-hours for one profile). Exit: B1 survival curve, death-cause table, measured throughput.
 - **Phase 1.** **Existing knobs.** Sweep the formula section and the `borg.txt` switches (approach A) on the training seeds, remembering which gates formulas cannot reach. Exit: a first measured profile, or a documented null result.
 - **Phase 2a.** **Pilot both implementations.** Implement the same five parameters in C and in Rust, with identity at defaults and differential identity at two non-default profiles. Record engineering time and defects found. Exit: an owner decision on where the full parameter layer and module work live. After the pilot, duplicated policy implementation stops unless the defects it caught justify the effort.
 - **Phase 2.** **Parameter layer.** In the chosen repository (or both, if Phase 2a says so), the first justified parameters with Bn defaults. Exit: `baseline-Bn` identity on the identity and development seeds; parameters dumped in every run record.
 - **Phase 3.** **Screen and race.** Activation-aware screening on short caps (size and duration from the Phase 0 pilot), then racing at 400k turns, then validation. Exit: profiles that meet the prespecified objective against `baseline-Bn` with stated confidence.
 - **Phase 4.** **Module variants.** Where the death analysis points, each behind a switch with its own fixtures and population evidence. Exit: each kept variant has that evidence.
-- **Phase 5.** **Generalise and go deeper.** More races and classes, longer caps (measured costs), re-tuning of combined profiles. Open the test seed set once. Exit: a milestone review package in the style of better-borg-c's existing ones.
+- **Phase 5.** **Generalise and go deeper.** More races and classes, longer caps (measured costs), re-tuning of combined profiles. Open the test seed set once. Exit: a milestone review package in the style of patched-borg-c's existing ones.
 
 ### borg-rs track (after R1)
 
@@ -193,7 +193,7 @@ With a two-sided test at α = 0.05 and 80 % power (normal approximation for two 
 
 ## What a remake leaves out
 
-*Added 2026-11-08, after revision 3.* The plan above recommends against a rewrite (approach D). The owner is also considering a remake: a new Borg designed from scratch, keeping the C Borg's concepts (danger above all) but not its code. This section records what such a remake would not carry over, and the measurements behind each item. It does not change the plan for better-borg-c or borg-rs.
+*Added 2026-11-08, after revision 3.* The plan above recommends against a rewrite (approach D). The owner is also considering a remake: a new Borg designed from scratch, keeping the C Borg's concepts (danger above all) but not its code. This section records what such a remake would not carry over, and the measurements behind each item. It does not change the plan for patched-borg-c or borg-rs.
 
 The measurements come from [borg-zoo](https://github.com/diegoami/borg-zoo), which runs seed suites across Borg versions and `borg.txt` profiles ([results](https://diegoami.github.io/borg-zoo/)). Unless stated otherwise:
 - the original C Borg (`e473720`) on 50 Human Warrior seeds;
@@ -224,7 +224,7 @@ A remake has different strategies per class, and possibly different Borgs. A sha
 
 borg-zoo's class suite (`classes-1800`: 9 classes × 200 seeds, races cycled, 100,000 engine turns) shows why:
 
-- **Class matters more than version.** On the original C Borg, deaths range from 19 % (Paladin) to 70 % (Druid). Every better-borg-c milestone so far moves the overall rate by about a point.
+- **Class matters more than version.** On the original C Borg, deaths range from 19 % (Paladin) to 70 % (Druid). Every patched-borg-c milestone so far moves the overall rate by about a point.
 - **The same setting splits by class.** Munchkin-d6, against default on the same seeds:
 
   | Class | Default | Munchkin-d6 | Rescued / newly killed |
@@ -246,7 +246,7 @@ borg-zoo's class suite (`classes-1800`: 9 classes × 200 seeds, races cycled, 10
 
 ## Decisions for the owner
 
-1. **better-borg-c scope:** a strategy track conflicts with RULES 12 (no new gameplay strategies), RULES 10 (no Rust work), RULES 14 and PLAN (bugs before discretionary batches), and the cross-repository limits in AGENTS and PLAN. Decide whether tuning gets protected capacity alongside the bug queue.
+1. **patched-borg-c scope:** a strategy track conflicts with RULES 12 (no new gameplay strategies), RULES 10 (no Rust work), RULES 14 and PLAN (bugs before discretionary batches), and the cross-repository limits in AGENTS and PLAN. Decide whether tuning gets protected capacity alongside the bug queue.
 2. **borg-rs scope:** R0/R1 change its rule of keeping C bugs on purpose; R3–R5 change "faithful port, no new tactics".
 3. **neo-angband-tracker:** its RULES 4, 13 and 15 exclude managed Rust adoption and parked strategy work here. This plan lives here as a document only; say whether that stands.
 4. **Owning sessions:** name the session that owns each track (R0–R1, Phase 0–5, R2–R5) and the shared contract.
@@ -254,4 +254,4 @@ borg-zoo's class suite (`classes-1800`: 9 classes × 200 seeds, races cycled, 10
 6. **Compute:** the budget, and whether a dedicated runner machine is available.
 7. **Classes:** whether tuned profiles may differ by class. For a remake the owner has answered yes (*Strategy by class*, above); for the existing Borgs it is still open.
 
-Sources: `BORG_SPEC.md` at `684321538` (merged with PR #317); borg-rs at `74fc879` (`README.md`, `CLAUDE.md`, `docs/REVIEW.md`, `docs/STATUS.md`, `docs/harness.md`, `harness/suites/`, `borg-rs/src/state.rs`; local checkout, read only); better-borg-c at `702f091` (`patches/series.json`) and `8a7eba1ad` (`README.md`, `PLAN.md`, `RULES.md`, `docs/measurement/`); `src/borg/borg.txt` and the literal count from `src/borg/*.c` at `e473720`; reviews [#360](https://github.com/diegoami/neo-angband-tracker/issues/360) and [PR #361](https://github.com/diegoami/neo-angband-tracker/pull/361); `borgh_key()` in borg-rs `angband/src/main-borgh.c` at `74fc879`.
+Sources: `BORG_SPEC.md` at `684321538` (merged with PR #317); borg-rs at `74fc879` (`README.md`, `CLAUDE.md`, `docs/REVIEW.md`, `docs/STATUS.md`, `docs/harness.md`, `harness/suites/`, `borg-rs/src/state.rs`; local checkout, read only); patched-borg-c at `702f091` (`patches/series.json`) and `8a7eba1ad` (`README.md`, `PLAN.md`, `RULES.md`, `docs/measurement/`); `src/borg/borg.txt` and the literal count from `src/borg/*.c` at `e473720`; reviews [#360](https://github.com/diegoami/neo-angband-tracker/issues/360) and [PR #361](https://github.com/diegoami/neo-angband-tracker/pull/361); `borgh_key()` in borg-rs `angband/src/main-borgh.c` at `74fc879`.
