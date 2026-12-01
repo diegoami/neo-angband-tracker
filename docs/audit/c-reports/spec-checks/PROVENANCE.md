@@ -6,7 +6,7 @@ This is the provenance for the seven C Borg findings filed as
 
 It lives here, next to the check programs, because it describes how the
 *findings* were produced. The behavioural specification of the Borg itself
-is [`docs/c-borg/BORG_SPEC.md`](../../../../c-borg/BORG_SPEC.md) and does
+is [`docs/c-borg/BORG_SPEC.md`](../../../c-borg/BORG_SPEC.md) and does
 not carry this.
 
 ## Source
