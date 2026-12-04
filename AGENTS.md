@@ -22,7 +22,7 @@ node tools/c-upstream-watch.mjs
 ```
 
 [borg-rs](https://github.com/diegoami/borg-rs) and
-[borg-reborn-rs](https://github.com/diegoami/borg-reborn-rs), the two Rust
+[Parametrized-Borg](https://github.com/diegoami/Parametrized-Borg), the two Rust
 Borg peers, both report C leads directly to this repository. Triage those
 posted reports under [the intake contract](docs/BORG-RS-INTAKE.md); do not
 proactively fetch/poll either project's source, docs (including borg-rs

@@ -26,7 +26,7 @@ const canonicalRepo = (repo) => repo === "diegoami/neo-angband" ? "diegoami/neo-
 // The two Rust Borg peers report to this tracker directly and are never polled
 // here (RULE 15). A Rust reference that still sits in a Threads line must not
 // turn this read-only audit into an indirect status follow.
-const RUST_PEERS = new Set(["diegoami/borg-rs", "diegoami/borg-reborn-rs"]);
+const RUST_PEERS = new Set(["diegoami/borg-rs", "diegoami/Parametrized-Borg"]);
 const labelsOf = (issue) => issue.labels.map((label) => typeof label === "string" ? label : label.name);
 
 if (process.argv.includes("--reset")) {
