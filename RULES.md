@@ -71,7 +71,7 @@
     original repository; run node tools/check-fork-workflows.mjs. The owned
     source tracker blocks v* tag creation/update/deletion by ruleset; do not
     bypass it or import product tags. CI remains active.
-15. borg-rs and borg-reborn-rs, the two Rust Borg peers, both report directly
+15. borg-rs and Parametrized-Borg, the two Rust Borg peers, both report directly
     to diegoami/neo-angband-tracker. Triage and
     deduplicate posted reports normally; verify C-versus-Rust attribution
     and evidence before making a source-defect claim. Do not proactively poll

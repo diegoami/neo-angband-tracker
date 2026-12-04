@@ -25,7 +25,7 @@ migration ledger and each checkpoint for exact current issue numbers.
 ## C correction flow and independent Rust peers
 
 The engine/C tracker proves/proposes C fixes and retrieves C leads from
-borg-rs and borg-reborn-rs, the two Rust Borg peers, through direct
+borg-rs and Parametrized-Borg, the two Rust Borg peers, through direct
 source-attributed issues on this tracker. Routine fetching/watching of
 either Rust repository, bug file or issue feed is retired. The
 fidelity-only Neo Borg mod tracker does not translate C corrections.

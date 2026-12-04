@@ -1,7 +1,7 @@
 # Direct Rust Borg report intake
 
-borg-rs (https://github.com/diegoami/borg-rs) and borg-reborn-rs
-(https://github.com/diegoami/borg-reborn-rs) are the two Rust Borg peers,
+borg-rs (https://github.com/diegoami/borg-rs) and Parametrized-Borg
+(https://github.com/diegoami/Parametrized-Borg) are the two Rust Borg peers,
 independent projects with no Neo Angband responsibility. Both post reports
 directly to diegoami/neo-angband-tracker. Those posted
 reports are this workspace's intake entry point; no Rust worker or Rust
@@ -41,7 +41,7 @@ this documentation update does not change the watcher implementation.
 
 ## Retained historical/manual evidence
 
-Do not proactively poll/fetch the borg-rs or borg-reborn-rs repository,
+Do not proactively poll/fetch the borg-rs or Parametrized-Borg repository,
 their docs (including borg-rs docs/c-bugs.md) or external issue boards.
 Do not run tools/borg-rs-watch.mjs at startup/end or
 after source changes as a standing routine. Its implementation, tests,

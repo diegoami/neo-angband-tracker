@@ -22,7 +22,7 @@ start from, plus our session documentation.
    - [patched-borg-c](https://github.com/diegoami/patched-borg-c): a native C
      Angband/Borg product that carries the fixes verified here;
    - [borg-rs](https://github.com/diegoami/borg-rs) and
-     [borg-reborn-rs](https://github.com/diegoami/borg-reborn-rs): the two
+     [Parametrized-Borg](https://github.com/diegoami/Parametrized-Borg): the two
      Rust Borg peers.
 
 What it does not own: the Neo Borg TypeScript port
@@ -41,7 +41,7 @@ comments are submitted from here under the standing owner pause.
 | See quick gains and experiment ideas | [Open enhancement issues](https://github.com/diegoami/neo-angband-tracker/issues?q=is%3Aissue+is%3Aopen+label%3Aenhancement) |
 | Check how the specification and the findings were verified | [Source-level check programs](docs/audit/c-reports/spec-checks/README.md), the [re-check record](docs/audit/c-reports/spec-checks/RECHECK.md) and the [findings' provenance](docs/audit/c-reports/spec-checks/PROVENANCE.md) |
 | Reuse one of our C fixes | [Reusing a local C fix](docs/c-fix-handoff.md) and the [proposal patches](patches) |
-| Report a C lead from a Rust Borg (borg-rs, borg-reborn-rs) | [Rust Borg intake contract](docs/BORG-RS-INTAKE.md) |
+| Report a C lead from a Rust Borg (borg-rs, Parametrized-Borg) | [Rust Borg intake contract](docs/BORG-RS-INTAKE.md) |
 | Start or resume a session | [AGENTS](AGENTS.md), [RULES](RULES.md), [PLAN](PLAN.md), the [session map](docs/SESSION.md) and the checkpoints below |
 | Read the Neo engine's own documentation | [Neo Angband documentation](docs/README.md) and the [upstream README](docs/upstream-reference/README.md) |
 
@@ -104,7 +104,7 @@ not deployed by an engine source merge.
 ## C fix consumers and Rust Borg intake
 
 [borg-rs](https://github.com/diegoami/borg-rs) and
-[borg-reborn-rs](https://github.com/diegoami/borg-reborn-rs), the two Rust
+[Parametrized-Borg](https://github.com/diegoami/Parametrized-Borg), the two Rust
 Borg peers, both post C defect leads directly to this repository's issue
 board. Triage and deduplicate those reports here; verify C-versus-Rust
 attribution and evidence before a native defect claim. Do not proactively
@@ -115,7 +115,7 @@ No Rust worker, adoption task or new managed clone belongs to this workspace.
 [Intake contract](docs/BORG-RS-INTAKE.md).
 
 This session proposes/proves the native C correction. Any Rust (borg-rs or
-borg-reborn-rs) translation/carry is independently managed outside this workspace. The Neo Borg mod tracker
+Parametrized-Borg) translation/carry is independently managed outside this workspace. The Neo Borg mod tracker
 restores C fidelity and is not asked to translate proposed C corrections as a separate repair service.
 
 ## Fresh clone setup

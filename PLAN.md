@@ -4,11 +4,11 @@
    open issues here. Review official C and Neo engine boards/source and our
    linked proposals first. No issue closure by upstream title alone.
 2. Triage reports posted directly to this tracker by the two Rust Borg
-   peers, borg-rs and borg-reborn-rs. Follow
+   peers, borg-rs and Parametrized-Borg. Follow
    docs/BORG-RS-INTAKE.md; deduplicate against canonical issues, source URLs
    and CBUG IDs. Separate reported C leads from verified native faults,
    Rust-only issues and progress notes. Do not proactively fetch/poll the
-   borg-rs or borg-reborn-rs repository, their docs (including borg-rs
+   borg-rs or Parametrized-Borg repository, their docs (including borg-rs
    docs/c-bugs.md) or external issue boards. Retained
    snapshots/watch tooling are legacy/manual evidence, not a live intake queue.
    No Rust worker/adoption task or new managed clone is created here. Keep
@@ -31,7 +31,7 @@
    after duplicate/provenance checks. Do not offer a C behavioral departure
    to the Neo Borg port as parity. Route port omissions to the mod fork.
 7. Keep patch/index/watch receipts current. Any Rust (borg-rs or
-   borg-reborn-rs) translation/adoption is external; do not dispatch or manage Rust work from this plan. Do not
+   Parametrized-Borg) translation/adoption is external; do not dispatch or manage Rust work from this plan. Do not
    mutate or deploy the running lab from this session.
 8. Checkpoint at merge/stop. Keep proposals, source fixes and linked consumer adoption distinct. Gameplay features remain parked.
 
