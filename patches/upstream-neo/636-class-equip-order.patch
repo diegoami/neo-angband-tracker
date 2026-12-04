@@ -1,0 +1,305 @@
+From 18ac6455c48462367e3c6b2f97bb6e613c6750b1 Mon Sep 17 00:00:00 2001
+From: Diego Amicabile <diego.amicabile@gmail.com>
+Date: Sun, 15 Nov 2026 01:00:30 +0100
+Subject: [PATCH 1/2] Traverse class starting equipment in native parser order
+
+---
+ packages/core/src/game/gear.test.ts           |  24 ++++
+ .../src/game/native-outfit-rng.fixture.json   | 130 ++++++++++++++++++
+ packages/core/src/player/bind.test.ts         |   6 +
+ packages/core/src/player/bind.ts              |   4 +-
+ 4 files changed, 163 insertions(+), 1 deletion(-)
+ create mode 100644 packages/core/src/game/native-outfit-rng.fixture.json
+
+diff --git a/packages/core/src/game/gear.test.ts b/packages/core/src/game/gear.test.ts
+index 8ad01a739..94036c467 100644
+--- a/packages/core/src/game/gear.test.ts
++++ b/packages/core/src/game/gear.test.ts
+@@ -798,3 +798,27 @@ describe("partialStackMerge (mod/hooks.ts seam, entry 3 / neostryder/neo-angband
+     expect(seen).toEqual([[source, dest]]);
+   });
+ });
++
++describe("native point-buy outfit continuation", () => {
++  it("matches C seed303 quantities and gold from the same pre-outfit state", () => {
++    const fixture = JSON.parse(readFileSync(new URL("./native-outfit-rng.fixture.json", import.meta.url), "utf8"));
++    const { race, cls, body } = humanWarrior();
++    const player = blankPlayer(race, cls, body), gear = newGear(), reg = new ObjRegistry(pack.obj);
++    player.statBirth = [...fixture.stats]; player.statCur = [...fixture.stats]; player.statMax = [...fixture.stats];
++    player.au = player.auBirth = 600;
++    const rng = new Rng(fixture.seed);
++    rng.setState({ ...rng.getState(), ...fixture.after_stores });
++    rng.randint0(0x10000000); // C seed_flavor; flavor_init uses the separate quick stream.
++    outfitPlayer(gear, player, reg, rng, constants, {
++      opt: name => name === "birth_no_selling" || name === "birth_start_kit",
++    });
++    expect(player.au).toBe(fixture.gold);
++    const actual = [...gear.store.entries()].map(([handle, obj]) => ({
++      tval: obj.tval, sval: obj.sval, number: obj.number, slot: player.equipment.indexOf(handle),
++    }));
++    const sorted = (items: typeof actual) => [...items].sort((a,b) => a.tval-b.tval || a.sval-b.sval || a.slot-b.slot);
++    expect(sorted(actual)).toEqual(sorted(fixture.inventory));
++    expect(rng.getState().state).toEqual(fixture.after_outfit.state);
++    expect(rng.getState().stateI).toBe(fixture.after_outfit.stateI);
++  });
++});
+diff --git a/packages/core/src/game/native-outfit-rng.fixture.json b/packages/core/src/game/native-outfit-rng.fixture.json
+new file mode 100644
+index 000000000..0ae825f73
+--- /dev/null
++++ b/packages/core/src/game/native-outfit-rng.fixture.json
+@@ -0,0 +1,130 @@
++{
++  "source": "angband/angband e473720ed88a0f0c7ca66815cef3000eb4a38bc3",
++  "seed": 303,
++  "after_stores": {
++    "stage": "stores-after",
++    "quick": false,
++    "value": 0,
++    "stateI": 14,
++    "state": [
++      2733997425,
++      2968610382,
++      3528692324,
++      691391539,
++      3474635521,
++      108620567,
++      1520356207,
++      3439220581,
++      695287061,
++      1606081821,
++      2132357630,
++      520760461,
++      2780522053,
++      3087392611,
++      2785776646,
++      3437770283,
++      3044919259,
++      3425291079,
++      66229433,
++      35161904,
++      717660934,
++      1662092246,
++      693517752,
++      2949575358,
++      2285607304,
++      4022356042,
++      3401882449,
++      4143668414,
++      2673688263,
++      2336062334,
++      2966306882,
++      693530545
++    ]
++  },
++  "after_outfit": {
++    "stage": "outfit-after",
++    "quick": false,
++    "value": 649468592,
++    "stateI": 11,
++    "state": [
++      2733997425,
++      2968610382,
++      3528692324,
++      691391539,
++      3474635521,
++      108620567,
++      1520356207,
++      3439220581,
++      695287061,
++      1606081821,
++      2132357630,
++      3422277463,
++      1986845274,
++      4137739707,
++      89203821,
++      3437770283,
++      3044919259,
++      3425291079,
++      66229433,
++      35161904,
++      717660934,
++      1662092246,
++      693517752,
++      2949575358,
++      2285607304,
++      4022356042,
++      3401882449,
++      4143668414,
++      2673688263,
++      2336062334,
++      2966306882,
++      693530545
++    ]
++  },
++  "stats": [
++    17,
++    10,
++    10,
++    16,
++    16
++  ],
++  "gold": 146,
++  "inventory": [
++    {
++      "tval": 25,
++      "sval": 24,
++      "number": 1,
++      "slot": -1
++    },
++    {
++      "tval": 16,
++      "sval": 2,
++      "number": 1,
++      "slot": 6
++    },
++    {
++      "tval": 9,
++      "sval": 1,
++      "number": 1,
++      "slot": 0
++    },
++    {
++      "tval": 26,
++      "sval": 26,
++      "number": 1,
++      "slot": -1
++    },
++    {
++      "tval": 19,
++      "sval": 1,
++      "number": 1,
++      "slot": 5
++    },
++    {
++      "tval": 28,
++      "sval": 5,
++      "number": 3,
++      "slot": -1
++    }
++  ]
++}
+diff --git a/packages/core/src/player/bind.test.ts b/packages/core/src/player/bind.test.ts
+index 6c5d67557..952589ec9 100644
+--- a/packages/core/src/player/bind.test.ts
++++ b/packages/core/src/player/bind.test.ts
+@@ -161,6 +161,12 @@ describe("Warrior class spot check (class.txt)", () => {
+     expect(w.magic.totalSpells).toBe(0);
+   });
+ 
++  it("binds native prepended equip order, so RNG quantities go to the same kinds", () => {
++    expect(w!.startItems.map(item => item.sval)).toEqual([
++      "Word of Recall", "Soft Leather Armour", "Dagger", "Berserk Strength", "Wooden Torch", "Ration of Food",
++    ]);
++  });
++
+   it("binds starting inventory as kind-name refs with birth-option codes", () => {
+     if (!w) return;
+     expect(w.startItems.length).toBe(6);
+diff --git a/packages/core/src/player/bind.ts b/packages/core/src/player/bind.ts
+index 284de575b..ae75e6c04 100644
+--- a/packages/core/src/player/bind.ts
++++ b/packages/core/src/player/bind.ts
+@@ -1031,13 +1031,15 @@ function bindClass(
+ 
+   const { skills, extra } = classSkills(rec);
+ 
++  // C parse_class_equip prepends each entry (init.c:3663). Preserve that
++  // runtime traversal order so player_outfit assigns the same random counts.
+   const startItems: StartItem[] = (rec.equip ?? []).map((e) => ({
+     tval: e.tval,
+     sval: e.sval,
+     min: e.min,
+     max: e.max,
+     eopts: parseEopts(e.eopts),
+-  }));
++  })).reverse();
+ 
+   /*
+    * parse_class_title (init.c L3564-3572) fills the fixed-size
+-- 
+2.43.0
+
+
+From cbd6dac6d21c0b761b9e94f0848f8efdcf5c1827 Mon Sep 17 00:00:00 2001
+From: Diego Amicabile <diego.amicabile@gmail.com>
+Date: Sun, 15 Nov 2026 01:31:34 +0100
+Subject: [PATCH 2/2] Keep parser order and fuel fixtures explicit after native
+ kit correction
+
+---
+ packages/core/src/agent/known-world.test.ts | 22 +++++++++++++--------
+ packages/core/src/monclass.upstream.test.ts |  5 +++--
+ 2 files changed, 17 insertions(+), 10 deletions(-)
+
+diff --git a/packages/core/src/agent/known-world.test.ts b/packages/core/src/agent/known-world.test.ts
+index 313b4d07e..3e8de17cb 100644
+--- a/packages/core/src/agent/known-world.test.ts
++++ b/packages/core/src/agent/known-world.test.ts
+@@ -180,11 +180,12 @@ function hiddenEmptyGrid(state: GameState, not: { x: number; y: number }) {
+   throw new Error("no hidden empty grid");
+ }
+ 
+-function carry(game: StartedGame, kind: ObjectKind): GameObject {
++function carry(game: StartedGame, kind: ObjectKind, prepare?: (obj: GameObject) => void): GameObject {
+   const reg = game.booted.registries;
+   const obj = objectPrep(new Rng(1), reg.objects, reg.constants, kind, 1, "minimise");
+   obj.notice |= OBJ_NOTICE.ASSESSED;
+   obj.number = 1;
++  prepare?.(obj);
+   invenCarry(game.state.gear, game.state.actor.player, obj, {
+     quiverSlotSize: reg.constants.quiverSlotSize,
+     thrownQuiverMult: reg.constants.thrownQuiverMult,
+@@ -225,14 +226,19 @@ describe("KnownWorld paired worlds", () => {
+ 
+   it("reports only the fuel printed in a light's name", () => {
+     const [a, b] = pair();
+-    const torchA = carry(a, kindNamed(a, TV.LIGHT, "Wooden Torch"));
+-    const torchB = carry(b, kindNamed(b, TV.LIGHT, "Wooden Torch"));
+-    torchA.flags.on(OF.NO_FUEL);
+-    torchB.flags.on(OF.NO_FUEL);
+-    torchA.timeout = 25;
+-    torchB.timeout = 2500;
++    /* Configure before carrying so these fixtures cannot merge into spare
++     * starting torches. Then observe the controlled torch by its handle. */
++    carry(a, kindNamed(a, TV.LIGHT, "Wooden Torch"), (obj) => {
++      obj.flags.on(OF.NO_FUEL);
++      obj.timeout = 25;
++    });
++    const torchB = carry(b, kindNamed(b, TV.LIGHT, "Wooden Torch"), (obj) => {
++      obj.flags.on(OF.NO_FUEL);
++      obj.timeout = 2500;
++    });
++    const handle = [...b.state.gear.store.entries()].find(([, obj]) => obj === torchB)![0];
+     expect(observed(b.state)).toBe(observed(a.state));
+-    const item = () => buildKnownWorld(b.state, b.state.knownWorldDeps).inventory!.find((entry) => entry.label.includes("Wooden Torch"))!;
++    const item = () => buildKnownWorld(b.state, b.state.knownWorldDeps).inventory!.find((entry) => entry.handle === handle)!;
+     expect(item()).not.toHaveProperty("fuel");
+     torchB.flags.off(OF.NO_FUEL);
+     expect(item().name).toContain("(2500 turns)");
+diff --git a/packages/core/src/monclass.upstream.test.ts b/packages/core/src/monclass.upstream.test.ts
+index 13e0b2b99..bf45db41a 100644
+--- a/packages/core/src/monclass.upstream.test.ts
++++ b/packages/core/src/monclass.upstream.test.ts
+@@ -800,8 +800,7 @@ describe("c-info.c: player class binding", () => {
+       ];
+     });
+     expect(cls.startItems.map((s) => [s.tval, s.sval, s.min, s.max, s.eopts])).toEqual([
+-      ["magic book", "2", 2, 5, []],
+-      ["light", "lantern", 1, 1, ["birth_no_recall"]],
++      /* C parse_class_equip prepends each record to the linked list. */
+       [
+         "light",
+         "wooden torch",
+@@ -809,6 +808,8 @@ describe("c-info.c: player class binding", () => {
+         2,
+         ["NOT-birth_no_recall", "birth_force_descend"],
+       ],
++      ["light", "lantern", 1, 1, ["birth_no_recall"]],
++      ["magic book", "2", 2, 5, []],
+     ]);
+   });
+ 
+-- 
+2.43.0
+

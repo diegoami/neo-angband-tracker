@@ -197,9 +197,9 @@ bypass policy, rewrite the host or deploy the existing lab.
 ## Source reference refresh — 2026-12-04
 
 Read-only refresh of two upstream references by fetch; nothing was posted upstream
-and no workflow, tag, consumer, package or lab state changed. This is a pin
-record, not a merge into owned master and not a claim that upstream accepted
-any carried correction.
+and no workflow, tag, consumer, package or lab state changed. The pin is a
+record only and not a claim that upstream accepted any carried correction. The
+engine range was then merged into owned master; see the merge receipt below.
 
 | Reference | Previous pin | New pin | Movement |
 | --- | --- | --- | --- |
@@ -217,3 +217,30 @@ as the pinned C Borg reference; the new pin is the base for new C fix branches.
 The C range changes two workflows (`dos.yaml`, `release.yaml`) and 30 files under
 `src/borg`; those are review signals for the C lane, not imports. Any later import
 must pass the fork workflow guard audit first (`tools/check-fork-workflows.mjs`).
+
+## Engine merge receipt — 2026-12-04
+
+Upstream `71993e2873c29eb3babf429d386c097edd93166a` (1.23.0-beta.5) was merged
+into owned master by a normal merge commit `cd3806f6a`; master is
+`5bcf3322d`. There were no conflicts, no `.github` change, and all 11 inherited
+repository guards pass. Corrections 635 and 636 are intact.
+
+Local gates on the merged tree: `pnpm build`, the full suite (740 test files and
+15690 tests pass, 12 existing skips, 3 skipped files), lint, the 14-site
+version check (all at 1.23.0-beta.5) and the private scan. Hosted CI on
+`5bcf3322d` passed (test, session, scope, Play the game; doc-contracts skipped).
+
+One expectation changed. Upstream's new seeded-stock hash test pins a digest
+recorded with `store.stock.push`. Our 635 head insertion changes which stock
+`store_maint` deletes by random index, so the seeded stock and RNG stream
+differ; the hash is re-pinned in `5bcf3322d` with a FORK note. Flipping the
+line back to `push` made the upstream hash pass and our three `pile_insert`
+tests fail, and the native C maintenance-checkpoint test still passes as the
+control. This is an inherent fork divergence, not a waived assertion.
+
+Upstream offer branches for 635 and 636 were rebuilt from pristine
+`upstream/master` (`offer/635-store-stock-prepend`, `offer/636-class-equip-order`)
+and stored as `patches/upstream-neo/635-store-stock-head-insert.patch` and `636-class-equip-order.patch`
+(base `71993e287`; targeted tests pass, full-suite results are recorded on the checkpoint). They are not posted; the
+submission decision stays with the owner. If upstream accepts 635, the hash
+re-pin here can be dropped on the next engine merge.
