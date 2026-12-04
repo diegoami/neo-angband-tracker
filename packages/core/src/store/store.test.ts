@@ -96,7 +96,12 @@ describe("store maintenance (store.c store_reset/store_maint)", () => {
     };
     const baseline = snapshot(false);
     expect(snapshot(true)).toBe(baseline);
-    expect(createHash("sha256").update(baseline).digest("hex")).toBe("54558366b8c7034f39705571a82dc8bdabbfbec653c08c7b9b84161369f6018a");
+    // FORK: upstream pins 54558366b8c7034f39705571a82dc8bdabbfbec653c08c7b9b84161369f6018a, recorded
+  // with store.stock.push. Our store_carry/home_carry correction (tracker #635) inserts at the head
+  // like C pile_insert, which changes which stock store_maint deletes by random index and so the
+  // seeded stock and RNG stream. The "matches native C's first two maintenance RNG checkpoints"
+  // test below is the C-faithfulness control; this hash only pins the fork's current stream.
+  expect(createHash("sha256").update(baseline).digest("hex")).toBe("56980c22db62330a41be4d02f2ad264236dcd23002b26d732aea671febc469ef");
   });
   it.each([FEAT.STORE_MAGIC, FEAT.STORE_BLACK])("redraws excluded allocation kinds in store %s within the six attempts", (feat) => {
     const { ctx, stores } = context();
