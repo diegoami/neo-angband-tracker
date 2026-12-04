@@ -52,10 +52,10 @@ import {
   UPDATE_CHANNEL,
   UPDATE_PROGRESS_CHANNEL,
 } from "./bridge-channel.js";
-import { createBackupRelay } from "./backup-folder.js";
+import { createBackupRelay, readModBackupFolder } from "./backup-folder.js";
 import type { HostBridgeInfo } from "./bridge-channel.js";
 import { MOD_AUTHORITY_CHANNEL, capLogBatch, confirmHostAction, desktopConsentReport, hostFsCallIsSafe, hostFsFailure, updateCallIsSafe } from "./bridge-guard.js";
-import { createCheckedFetch } from "./net-guard.js";
+import { confirmExternalOpen, createCheckedFetch } from "./net-guard.js";
 import * as dns from "node:dns";
 import { LOG_DIRNAME, openLogFile, writeReportFile } from "./log-file.js";
 import { describeValue, formatLogLine } from "@rpgm-tools/neo-angband-core/log";
@@ -64,7 +64,6 @@ import {
   UPDATE_REPO,
   downloadArchive,
   isAllowedRevealUrl,
-  isHttpUrl,
   launchSwap,
   releaseTagFromRenderer,
   resolveReleaseAsset,
@@ -107,8 +106,9 @@ import {
   planModMerge,
 } from "./mod-origin-merge.js";
 import type { ModRecord, ModSnapshot } from "./mod-origin-merge.js";
-import { ORIGIN_PROBE_ROUTE, planRequest } from "./routes.js";
+import { ORIGIN_PROBE_ROUTE, planRequest, readStaticFile } from "./routes.js";
 import { createDesktopAuthority, createNetRelay } from "./net-relay.js";
+import { createDesktopConsentStore } from "./desktop-consent.js";
 import type { OriginSnapshot } from "./origin-merge.js";
 import { readWindowState, startPlacement, writeWindowState } from "./window-state.js";
 import { mergedOriginsFormat, deathLedgerFormat, parseDocument, serializeDocument } from "@rpgm-tools/neo-angband-mod-sdk";
@@ -302,7 +302,8 @@ function respond(status: number, body: string | Buffer, type?: string): Response
 async function serveFirst(candidates: readonly string[], fallbackIndex: boolean): Promise<Response> {
   for (const file of candidates) {
     try {
-      const data = await fs.promises.readFile(file);
+      const root = file.startsWith(MODS_DIR + path.sep) ? MODS_DIR : WEB_ROOT;
+      const data = await readStaticFile(root, file);
       /* The MIME type comes from the file actually opened, not the first
        * candidate: reading the type off the wrong name is the kind of thing that
        * silently serves a PNG as text/plain. */
@@ -482,7 +483,8 @@ function modsIndex(): ModsIndex {
  * the channel: one operation, one leaf name, and a log line.
  */
 function installModZipChannel(): void {
-  ipcMain.handle(MOD_ZIP_CHANNEL, (_event, op: unknown, arg: unknown) => {
+  ipcMain.handle(MOD_ZIP_CHANNEL, (event, op: unknown, arg: unknown) => {
+    if (!isGameBridgeFrame(event.senderFrame, event.sender.mainFrame)) return { ok: false, error: "refused" };
     if (op !== "archive") return { ok: false, error: `unknown operation ${String(op)}` };
     const result = archiveModZip(MODS_DIR, arg);
     LOG_FILE.append([
@@ -613,14 +615,25 @@ function installHostBridge(dirs: Readonly<Partial<Record<HostDir, string>>>): vo
   installNetChannel();
 }
 
+async function showGameMessageBox(parentOrOptions: BrowserWindow | Electron.MessageBoxOptions, options?: Electron.MessageBoxOptions): Promise<Electron.MessageBoxReturnValue> {
+  const existing = parentOrOptions instanceof BrowserWindow ? parentOrOptions : BrowserWindow.getAllWindows().find((window) => window.isVisible());
+  // Startup errors can precede the game page, but still need a visible owner.
+  const win = existing ?? new BrowserWindow({ title: "Neo Angband", width: 640, height: 360, backgroundColor: "#0b0b0b", webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
+  if (win.isMinimized()) win.restore();
+  win.show();
+  win.focus();
+  try { return await dialog.showMessageBox(win, options ?? parentOrOptions as Electron.MessageBoxOptions); }
+  finally { if (!existing) win.destroy(); }
+}
+
 async function confirmAction(sender: Electron.WebContents, message: string, accept: string): Promise<boolean> {
   const win = BrowserWindow.fromWebContents(sender);
   if (!win || sender.isDestroyed()) return false;
-  const allowed = await confirmHostAction((options) => dialog.showMessageBox(win, options), message, accept);
+  const allowed = await confirmHostAction((options) => showGameMessageBox(win, options), message, accept);
   return allowed && !sender.isDestroyed();
 }
 
-const desktopAuthority = createDesktopAuthority();
+const desktopAuthority = createDesktopAuthority({ ...createDesktopConsentStore(USER_BASE), autoApprove: labShell() });
 
 function installAuthorityChannel(): void {
   const watched = new Set<number>();
@@ -634,7 +647,8 @@ function installAuthorityChannel(): void {
       });
       sender.once("destroyed", () => { desktopAuthority.revokeWindow(sender.id); watched.delete(sender.id); });
     }
-    const decision = desktopConsentReport(arg, () => hostPayloadDigest(WEB_ROOT, __filename));
+    const decision = desktopConsentReport(arg, () => hostPayloadDigest(WEB_ROOT, __filename),
+      (modId, digest) => readModBackupFolder(USER_BASE, modId, digest) !== null);
     if (decision === null) return { ok: false };
     return desktopAuthority.report(decision, sender.id, (entry) => confirmAction(sender,
       `Allow desktop access for ${entry.modId}?\nSHA-256: ${entry.digest}\nCapabilities: ${entry.grants.join(", ") || "none"}\nNetwork destinations: ${entry.destinations.join(", ") || "none"}`, "Allow"));
@@ -671,6 +685,7 @@ function installNetChannel(): void {
     },
     confirmEnv: async ({ modName, variables, hosts }) => {
       const win = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+      if (!win) return false;
       const options = {
         type: "question" as const,
         buttons: ["Share", "Don't share"],
@@ -680,7 +695,7 @@ function installNetChannel(): void {
         message: `${modName} wants to send ${variables.join(" or ")} to ${hosts.join(", ")}.`,
         detail: "The game reads the first of these environment variables that is set and sends it with this mod's requests to those servers only. The mod never sees the value. You are asked again if the mod names other variables or servers.",
       };
-      const result = win ? await dialog.showMessageBox(win, options) : await dialog.showMessageBox(options);
+      const result = await showGameMessageBox(win, options);
       return result.response === 0;
     },
   });
@@ -700,6 +715,9 @@ function installBackupChannel(): void {
     choose: async (entry, owner) => {
       const win = BrowserWindow.getAllWindows().find((window) => window.webContents.id === owner);
       if (!win) return null;
+      if (win.isMinimized()) win.restore();
+      win.show();
+      win.focus();
       const result = await dialog.showOpenDialog(win, { title: `Backup folder for ${entry.modId}`, properties: ["openDirectory"] });
       return result.canceled ? null : result.filePaths[0] ?? null;
     },
@@ -754,7 +772,8 @@ function installLogging(): void {
     if (batch !== null) LOG_FILE.append(batch);
   });
 
-  ipcMain.handle(REPORT_CHANNEL, (_event, text: unknown) => {
+  ipcMain.handle(REPORT_CHANNEL, (event, text: unknown) => {
+    if (!isGameBridgeFrame(event.senderFrame, event.sender.mainFrame)) return { ok: false, error: "refused" };
     if (typeof text !== "string" || text === "") {
       return { ok: false, error: "there was nothing in the report to write" };
     }
@@ -1762,7 +1781,7 @@ async function recoverStrandedOrigins(
         ? `${String(modPlan.install.length - failedMods.length)} mod(s)`
         : "";
     const both = [chars, mods].filter((s) => s !== "").join(" and ");
-    await dialog.showMessageBox({
+    await showGameMessageBox({
       type: failed.length === 0 ? "info" : "warning",
       title: "Neo Angband",
       message:
@@ -1813,7 +1832,7 @@ async function applyRestorePoints(): Promise<void> {
       const { restored, safety } = restoreFrom(paths, requested, version);
       rememberRunVersion(userDir, version);
       mainLog("info", "restore", `restored ${restored}`, { saved: safety });
-      await dialog.showMessageBox({
+      await showGameMessageBox({
         type: "info",
         title: "Neo Angband",
         message: `Restored ${restored}.`,
@@ -1825,7 +1844,7 @@ async function applyRestorePoints(): Promise<void> {
       });
     } catch (err) {
       mainLog("error", "restore", `could not restore ${requested}`, err);
-      await dialog.showMessageBox({
+      await showGameMessageBox({
         type: "error",
         title: "Neo Angband",
         message: "The restore point could not be restored.",
@@ -2064,17 +2083,7 @@ async function createWindow(): Promise<void> {
 
   // External links open in the user's real browser, not inside the app.
   win.webContents.setWindowOpenHandler(({ url }) => {
-    if (isGameUrl(url)) return { action: "allow" };
-    /* `url` is whatever the renderer asked to open with `window.open` (or a
-     * target="_blank" click) - the renderer's own choice, not this process's,
-     * and a mod's plugin.js runs in that same page. A scheme other than http or
-     * https would reach the operating system's own handler for it rather than a
-     * browser, so it is refused here and logged rather than opened silently. */
-    if (isHttpUrl(url)) {
-      void shell.openExternal(url);
-    } else {
-      mainLog("warn", "window-open", "refused to open a non-http url in the real browser", url);
-    }
+    void confirmExternalOpen(url, (message, accept) => confirmAction(win.webContents, message, accept), (href) => shell.openExternal(href));
     return { action: "deny" };
   });
 
@@ -2104,7 +2113,7 @@ async function createWindow(): Promise<void> {
    * a player has no terminal to read. */
   win.webContents.on("render-process-gone", (_event, details) => {
     desktopAuthority.revokeWindow(win.webContents.id);
-    void dialog.showMessageBox(win, {
+    void showGameMessageBox(win, {
       type: "error",
       title: "Neo Angband",
       message: "The game stopped unexpectedly.",
@@ -2120,18 +2129,17 @@ async function createWindow(): Promise<void> {
   win.on("unresponsive", () => {
     /* Not fatal, and not necessarily a bug - level generation on a slow machine
      * can hold the thread. Ask rather than announce. */
-    void dialog
-      .showMessageBox(win, {
-        type: "warning",
-        buttons: ["Keep waiting", "Reload from the last save"],
-        defaultId: 0,
-        cancelId: 0,
-        title: "Neo Angband",
-        message: "The game has stopped responding.",
-        detail:
-          "It may just be busy. If it does not come back, reloading starts " +
-          "again from your last save - which is untouched either way.",
-      })
+    void showGameMessageBox(win, {
+      type: "warning",
+      buttons: ["Keep waiting", "Reload from the last save"],
+      defaultId: 0,
+      cancelId: 0,
+      title: "Neo Angband",
+      message: "The game has stopped responding.",
+      detail:
+        "It may just be busy. If it does not come back, reloading starts " +
+        "again from your last save - which is untouched either way.",
+    })
       .then((r) => {
         if (r.response === 1) win.webContents.reload();
       });
@@ -2142,7 +2150,7 @@ async function createWindow(): Promise<void> {
      * reports. Not a failure, and firing a dialog for it would make the app
      * shout during its own startup. */
     if (!isMainFrame || code === -3) return;
-    void dialog.showMessageBox(win, {
+    void showGameMessageBox(win, {
       type: "error",
       title: "Neo Angband",
       message: "The game could not load.",
@@ -2200,7 +2208,7 @@ async function start(): Promise<void> {
 
   if (!fs.existsSync(WEB_ROOT)) {
     // A helpful, honest error rather than a blank window.
-    await dialog.showMessageBox({
+    await showGameMessageBox({
       type: "error",
       title: "Neo Angband",
       message: "Web bundle not found.",
@@ -2219,7 +2227,7 @@ async function start(): Promise<void> {
    * lost at the first autosave. */
   const problem = checkWritable(USER_BASE);
   if (problem !== null) {
-    await dialog.showMessageBox({
+    await showGameMessageBox({
       type: "error",
       title: "Neo Angband",
       message: "The data folder cannot be written to.",

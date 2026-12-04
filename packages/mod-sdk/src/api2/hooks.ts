@@ -14,6 +14,47 @@
  */
 
 import type { KnownMonster } from "./known.js";
+import type { RunReport } from "./character.js";
+import type { Api2CursedLightRadiusPolicy } from "./policies.js";
+
+export type Api2RunEndFacts = Pick<RunReport, "outcome" | "name" | "turn" | "seed">;
+
+export interface Api2HelpTextBlock {
+  readonly sourceBlock: number;
+  readonly kind: "paragraph" | "table" | "key-hints" | "art" | "aligned";
+  readonly text: string;
+  readonly lines: readonly { readonly text: string; readonly color?: string }[];
+}
+
+export interface Api2HelpTextSite {
+  readonly screen: string;
+  readonly kind: Api2HelpTextBlock["kind"];
+  readonly index: number;
+  readonly page: readonly Api2HelpTextBlock[];
+}
+
+export interface Api2BirthOptionHighlight {
+  readonly name: string;
+  readonly description: string;
+  readonly value: boolean;
+  readonly defaultValue: boolean;
+}
+
+export interface Api2BirthConfirmFacts {
+  readonly name: string;
+  readonly raceName: string;
+  readonly className: string;
+  readonly birthOptions: Readonly<Record<string, boolean>>;
+}
+
+export interface Api2BirthOptionAnnotation {
+  readonly mark?: string;
+  readonly hint?: string;
+}
+
+export interface Api2BirthConfirmOptionsFacts {
+  readonly options: readonly Api2BirthOptionHighlight[];
+}
 
 /** Where a piece of screen text sits (ModHooks.screenText). */
 export interface Api2ScreenTextSite {
@@ -146,8 +187,18 @@ export interface Api2ListOffset {
  * leaves out costs nothing and the game takes its own path.
  */
 export interface Api2Hooks {
+  /** Null preserves the original rows; a string opts a raw paragraph into host wrapping. */
+  helpText?(text: string, site: Api2HelpTextSite): string | null;
+  birthOptionHighlight?(option: Api2BirthOptionHighlight): void;
+  birthOptionAnnotation?(option: Api2BirthOptionHighlight): Api2BirthOptionAnnotation | null;
+  birthConfirmOptions?(choice: Api2BirthConfirmOptionsFacts): boolean;
+  birthConfirmNote?(choice: Api2BirthConfirmFacts): string | null;
   /** Restate a message before it is shown. Chained in load order. */
   messageText?(raw: string): string;
+  /** True requests a pause after this message, including the final page. Any yes wins. */
+  messagePauseAfter?(raw: string): boolean;
+  /** One plain line of at most 72 characters for end screens and the dump; null declines. */
+  runEndLine?(report: Api2RunEndFacts): string | null;
   /** Restate one piece of a screen's text. Chained in load order. */
   screenText?(raw: string, site: Api2ScreenTextSite): string;
   /** Restate the character background text. Chained in load order. */
@@ -166,6 +217,14 @@ export interface Api2Hooks {
   saveNoiseScent?(): boolean;
   /** True to let a shapechange teach its obvious flags directly. Any mod saying yes is enough. */
   shapeLearnObviousFlagsDirectly?(): boolean;
+  /** True includes every active curse and sticky item; selectors limit suppression to marked content. */
+  cursedLightRadius?(): Api2CursedLightRadiusPolicy;
+  /**
+   * Timed-effect names a complete rest waits out, or null to leave the ten
+   * 4.2.6 effects in place. An empty list waits on none of them. The later
+   * mod's list is the one used.
+   */
+  completeRestEffects?(): readonly string[] | null;
   /** Told after the player changes an option. */
   optionsChanged?(options: Api2Options): void;
   /** Told when a spell or activation becomes available. */
@@ -181,7 +240,14 @@ export type Api2HookName = keyof Api2Hooks;
 
 /** Every API 2 hook name, in the order ModHooks declares them. */
 export const API2_HOOK_NAMES: readonly Api2HookName[] = Object.freeze([
+  "helpText",
+  "birthOptionHighlight",
+  "birthOptionAnnotation",
+  "birthConfirmOptions",
+  "birthConfirmNote",
   "messageText",
+  "messagePauseAfter",
+  "runEndLine",
   "screenText",
   "characterBackground",
   "objectInfoText",
@@ -191,6 +257,8 @@ export const API2_HOOK_NAMES: readonly Api2HookName[] = Object.freeze([
   "objectListTiebreak",
   "saveNoiseScent",
   "shapeLearnObviousFlagsDirectly",
+  "cursedLightRadius",
+  "completeRestEffects",
   "optionsChanged",
   "abilityGained",
   "monsterBecameVisible",

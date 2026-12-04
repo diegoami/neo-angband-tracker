@@ -139,13 +139,13 @@ export function installLines(ctx: InstallContext): InstallLine[] {
   out.push(body("same catalogue, the same Borg, wizard mode and cheat options. The"));
   out.push(body("game is not cut down in a browser and not extended on a desktop."));
   out.push(gap);
-  out.push(dim("Two things a desktop build might be expected to add and does not,"));
-  out.push(dim("yet: extra terminal windows (the shell opens one, exactly as one"));
+  out.push(dim("The desktop shell opens a single terminal window."));
+  out.push(dim("A panic save when the process is killed needs signal support:"));
   out.push(
     dim(
-      `canvas is one) and a panic save when the process is killed (${
-        ctx.caps.signals ? "now delivered" : "not delivered"
-      }).`,
+      `  Panic save: ${
+        ctx.caps.signals ? "signals delivered" : "signals not delivered"
+      }.`,
     ),
   );
   out.push(gap);

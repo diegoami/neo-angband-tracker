@@ -128,6 +128,7 @@ export function makeObjectInfoDeps(
       isDaytime: daytime,
       statIndBoost: { str: strBoost, dex: dexBoost },
       knownOnly: (o) => knownBonusView(o, player, state.runeEnv, deriveKnown),
+      searching: (state.classicSearching ?? false) && (state.modHooks?.classicSearch?.() ?? false),
     });
 
   const weaponSlot = player.body.slots.findIndex((s) => s.type === "WEAPON");
@@ -179,9 +180,8 @@ export function makeObjectInfoDeps(
     },
     ...(extras.raceOrigin ? { raceOrigin: extras.raceOrigin } : {}),
     ...(extras.inStore !== undefined ? { inStore: extras.inStore } : {}),
-    /* The mod text seams (objectInfoText, effectIntro). Handed over whole: the
-     * engine reads only those two members, and with no mod loaded the field is
-     * absent and the wording is 4.2.6's. */
+    /* The host keeps text and critical-input policies together so inspection
+     * uses the same declarations as the rest of the game. */
     ...(state.modHooks ? { hooks: state.modHooks } : {}),
   };
   return deps;

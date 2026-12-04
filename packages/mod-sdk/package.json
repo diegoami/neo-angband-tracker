@@ -1,6 +1,6 @@
 {
   "name": "@rpgm-tools/neo-angband-mod-sdk",
-  "version": "1.23.0-beta.4",
+  "version": "1.23.0-beta.5",
   "description": "Pack schemas, validation, and tooling for Neo Angband mods (content packs, tile packs, scripted plugins)",
   "license": "GPL-2.0-only",
   "author": "neostryder (RPGM Tools)",
@@ -41,6 +41,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./backup-policy": {
+      "types": "./dist/backup-policy.d.ts",
+      "default": "./dist/backup-policy.js"
     },
     "./checks": {
       "types": "./dist/checks/index.d.ts",

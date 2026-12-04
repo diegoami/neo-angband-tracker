@@ -117,6 +117,7 @@ import {
 import type { MonsterRegistry } from "../mon/bind.js";
 import { blankPlayer } from "../player/player.js";
 import type { Player, PlayerQuest } from "../player/player.js";
+import { PY_MAX_EXP } from "../player/exp.js";
 import { playerQuestsReset } from "../game/quest.js";
 import type { Quest } from "../game/quest.js";
 import type { PlayerRegistry } from "../player/bind.js";
@@ -1523,6 +1524,21 @@ export function deserializePlayer(
     throw new Error(`save: unknown race/class ${data.raceName}/${data.clsName}`);
   }
   const body = players.bodies[race.body] ?? players.bodies[0]!;
+  /* rd_player (e44ac90f1) rejects max_exp outside 0..PY_MAX_EXP and exp
+   * outside 0..max_exp before the player record is used. A non-integer is
+   * the same rejection: those C fields are s32. */
+  if (
+    !Number.isInteger(data.maxExp) ||
+    !Number.isInteger(data.exp) ||
+    data.maxExp < 0 ||
+    data.maxExp > PY_MAX_EXP ||
+    data.exp < 0 ||
+    data.exp > data.maxExp
+  ) {
+    throw new Error(
+      `save: invalid player experience ${data.exp}/${data.maxExp}`,
+    );
+  }
   const p = blankPlayer(race, cls, body);
   p.hitdie = data.hitdie;
   p.expFactor = data.expFactor;
@@ -1850,6 +1866,7 @@ export interface SavedGame {
    * a reload rebuilds the identical random artifact set.
    */
   randartSeed?: number;
+  randartSetSize?: { readonly multiplier: number; readonly modId: string };
   /**
    * aup_info[] (obj-make.c): the ids of the artifacts already created. Stored
    * as an id list (not a by-aidx boolean array) so the created set survives
@@ -1989,6 +2006,8 @@ export function deserializeMessages(
 export interface SavedKnown {
   feat: number[];
   glow?: number[];
+  /** Absent when the square was never seen. Older saves omit it and read as not a vault. */
+  vault?: number[];
   /**
    * The remembered PILE per grid, in the order map_info walks it. SAVE_VERSION
    * 4; version 3 stored a single memory per grid, which migrate3to4 widens to
@@ -2293,6 +2312,7 @@ export function serializeGame(
    * with no hook installed the `?? false` below IS the faithful answer. */
   const chunk = state.chunk.snapshotSquares(
     state.modHooks?.saveNoiseScent?.() ?? false,
+    state.modHooks?.loadRehydration?.() ?? false,
   );
   const knownFeat = Array.from(state.known.feat);
   const savedLevelCache = serializeLevelCache(state.levelCache, ids);
@@ -2450,6 +2470,7 @@ export function serializeGame(
           known: {
             feat: knownFeat,
             ...(state.known.glow ? { glow: Array.from(state.known.glow) } : {}),
+            ...(state.known.vault ? { vault: Array.from(state.known.vault) } : {}),
             objects: Array.from(state.known.objects.entries()).map(([i, pile]) => [
               i,
               pile.map((e) => serializeKnownObject(e, liveFloorAt, ids)),
@@ -2782,6 +2803,10 @@ export function deserializeKnown(
     known.glow = new Uint8Array(width * height);
     known.glow.set(data.glow.slice(0, known.glow.length).map((value) => value ? 1 : 0));
   }
+  if (data.vault) {
+    known.vault = new Uint8Array(width * height);
+    known.vault.set(data.vault.slice(0, known.vault.length).map((value) => value ? 1 : 0));
+  }
   if (trapKinds) {
     if (data.traps) {
       const disabled = new Map(data.trapDisabled ?? []);
@@ -3085,6 +3110,7 @@ export function serializeStoredLevel(
     known: {
       feat: knownFeat,
       ...(level.known.glow ? { glow: Array.from(level.known.glow) } : {}),
+      ...(level.known.vault ? { vault: Array.from(level.known.vault) } : {}),
       objects: Array.from(level.known.objects.entries()).map(([i, pile]) => [
         i,
         pile.map((e) => serializeKnownObject(e, cachedFloorAt, ids)),

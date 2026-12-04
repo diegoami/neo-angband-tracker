@@ -5,7 +5,8 @@
  * simple, but two mods touching one record always look like they collide even
  * when they change unrelated fields. The field-level model fixes that. A patch
  * is an ordered list of field operations - `set`, `merge`, `addFlag`,
- * `removeFlag`, `add`, `mul` - each addressing a dot-path into the record.
+ * `removeFlag`, `add`, `mul`, `append`, and `removeValue`, each addressing a
+ * dot-path into the record.
  * Patches from different packs apply in load order; two packs that touch
  * DIFFERENT fields compose with zero conflict, and only a genuine same-field
  * collision is reported (then load order decides who wins, and the app says
@@ -86,6 +87,15 @@ function arrayIndex(part: string): number | null {
   return /^(?:0|[1-9][0-9]*)$/.test(part) ? Number(part) : null;
 }
 
+function boundedArrayIndex(part: string, length: number, path: string): number | null {
+  const at = arrayIndex(part);
+  // Dense growth keeps later list operations bounded by the supplied content.
+  if (at !== null && (!Number.isSafeInteger(at) || at > 65535 || at > length)) {
+    throw new PatchError(`patch: array index "${part}" is out of bounds in "${path}" (length ${length}, maximum 65535)`);
+  }
+  return at;
+}
+
 /**
  * A path segment naming an inherited Object.prototype property. `cur[part]`
  * for one of these resolves through the prototype chain instead of an own
@@ -107,7 +117,7 @@ function checkPathSegment(part: string, path: string): void {
 function childOf(cur: JsonValue | undefined, part: string, path: string): JsonValue | undefined {
   checkPathSegment(part, path);
   if (Array.isArray(cur)) {
-    const at = arrayIndex(part);
+    const at = boundedArrayIndex(part, cur.length, path);
     return at === null ? undefined : cur[at];
   }
   if (typeof cur === "object" && cur !== null) {
@@ -134,7 +144,7 @@ function assignAt(
 ): void {
   checkPathSegment(part, path);
   if (Array.isArray(container)) {
-    const at = arrayIndex(part);
+    const at = boundedArrayIndex(part, container.length, path);
     if (at === null) {
       throw new PatchError(
         `patch: "${part}" is not an array index, and the value at that point is an array`,
@@ -345,10 +355,10 @@ export interface ComposedPatch {
 
 /**
  * Compose several packs' field patches over a base record, applying them in
- * the given (load) order and reporting same-field collisions. A field is a
- * conflict when two or more distinct packs write it with an order-dependent op
- * (set / merge / add / mul); pure flag ops (addFlag / removeFlag) compose as
- * set operations and never conflict on their own.
+ * the given (load) order and reporting same-field collisions. A field conflicts
+ * when distinct packs write it and any of those writes uses set, merge, add,
+ * mul, or removeValue. Writes that use only addFlag, removeFlag, or append do
+ * not conflict.
  */
 export function composeFieldPatches(
   base: JsonRecord,

@@ -188,6 +188,7 @@ export interface ObjectBaseHeaderJson {
 }
 
 export interface ObjectKindRecordJson {
+  "light-curse"?: boolean;
   name: string;
   type: string;
   graphics?: { glyph: string; color: string };
@@ -214,6 +215,7 @@ export interface ObjectKindRecordJson {
 }
 
 export interface EgoRecordJson {
+  "light-curse"?: boolean;
   name: string;
   info?: { cost: number; rating: number };
   alloc?: { common: number; minmax: string };
@@ -234,6 +236,7 @@ export interface EgoRecordJson {
 }
 
 export interface ArtifactRecordJson {
+  "light-curse"?: boolean;
   name: string;
   "base-object": { tval: string; sval: string };
   graphics?: { glyph: string; color: string };
@@ -255,6 +258,7 @@ export interface ArtifactRecordJson {
 }
 
 export interface CurseRecordJson {
+  "light-curse"?: boolean;
   name: string;
   type?: string[];
   weight?: number;
@@ -375,6 +379,7 @@ export interface ObjectBase extends ModExtensible {
 
 /** struct object_kind. */
 export interface ObjectKind extends ModExtensible {
+  lightCurse?: true;
   name: string;
   text: string;
   base: ObjectBase;
@@ -419,6 +424,7 @@ export interface ObjectKind extends ModExtensible {
 
 /** struct ego_item. */
 export interface EgoItem extends ModExtensible {
+  lightCurse?: true;
   name: string;
   text: string;
   eidx: number;
@@ -460,6 +466,9 @@ export interface EgoItem extends ModExtensible {
 
 /** struct artifact. */
 export interface Artifact extends ModExtensible {
+  lightCurse?: true;
+  /** A resized set keeps fractional rarity without changing the standard roll. */
+  allocationScale?: number;
   name: string;
   text: string;
   aidx: number;
@@ -510,6 +519,7 @@ export interface CurseObject {
 
 /** struct curse. */
 export interface Curse extends ModExtensible {
+  lightCurse?: true;
   /** 1-based index in the curses array (matches upstream ordering). */
   index: number;
   name: string;

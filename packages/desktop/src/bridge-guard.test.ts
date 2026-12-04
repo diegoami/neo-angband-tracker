@@ -2,8 +2,19 @@
  * Preload argument checks. A bad call fails closed and does not become a path.
  */
 
-import { describe, expect, it, vi } from "vitest";
-import { capLogBatch, confirmHostAction, desktopConsentReport, hostFsCallIsSafe, hostFsFailure, isSafeHostLeaf, updateCallIsSafe } from "./bridge-guard.js";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { applyMeasuredConsent, capLogBatch, confirmHostAction, desktopConsentReport, hostFsCallIsSafe, hostFsFailure, isSafeHostLeaf, updateCallIsSafe } from "./bridge-guard.js";
+
+describe("measured mod consent", () => {
+  it("replaces a caller-supplied identity with the host measurement and drops the token", () => {
+    const caller = { modId: "qol", digest: "a".repeat(64) };
+    expect(applyMeasuredConsent({ modId: "victim", digest: "b".repeat(64), grants: ["backup:folder"], destinations: [], measuredToken: "t" }, caller))
+      .toEqual({ modId: "qol", digest: "a".repeat(64), grants: ["backup:folder"], destinations: [] });
+    expect(applyMeasuredConsent({ modId: "qol", digest: "a".repeat(64), grants: [], destinations: [] }, null)).toBeNull();
+    expect(applyMeasuredConsent({ hostPurpose: "mod-profile-sync" }, caller)).toBeNull();
+    expect(applyMeasuredConsent({ modId: "qol" }, { modId: "qol", digest: "nope" })).toBeNull();
+  });
+});
 
 describe("host feature consent reports", () => {
   it("keeps host identity and capabilities under main-process control", () => {
@@ -17,6 +28,22 @@ describe("host feature consent reports", () => {
       modId: "@host/mod-profile-sync", digest: "a".repeat(64), grants: ["backup:folder"], destinations: [],
     });
     expect(desktopConsentReport({ hostPurpose: "mod-profile-sync" }, () => { throw new Error("unreadable"); })).toBeNull();
+  });
+});
+
+describe("quiet host feature consent", () => {
+  it("refuses a quiet request without a remembered folder, so no dialog opens", () => {
+    const digest = () => "a".repeat(64);
+    const none = vi.fn(() => false);
+    expect(desktopConsentReport({ hostPurpose: "mod-profile-sync", quiet: true }, digest, none)).toBeNull();
+    expect(none).toHaveBeenCalledWith("@host/mod-profile-sync", "a".repeat(64));
+    expect(desktopConsentReport({ hostPurpose: "mod-profile-sync", quiet: true }, digest, () => true)).toMatchObject({
+      modId: "@host/mod-profile-sync", grants: ["backup:folder"],
+    });
+    /* A loud request from choose() is unaffected, and quiet takes only true. */
+    expect(desktopConsentReport({ hostPurpose: "mod-profile-sync" }, digest, none)).toMatchObject({ modId: "@host/mod-profile-sync" });
+    expect(desktopConsentReport({ hostPurpose: "mod-profile-sync", quiet: false }, digest, () => true)).toBeNull();
+    expect(desktopConsentReport({ hostPurpose: "mod-profile-sync", quiet: "yes" }, digest, () => true)).toBeNull();
   });
 });
 
@@ -81,6 +108,24 @@ vi.mock("electron", () => ({
 }));
 
 describe("preload rejection", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    preload.invoke.mockReset();
+  });
+
+  it("keeps consent unchanged with compartments off for the whole session", async () => {
+    await import("./preload.js");
+    const desktop = preload.globals["neoDesktop"] as {
+      configureModCompartments(enabled: boolean): void;
+      consent(decision: unknown): Promise<unknown>;
+    };
+    desktop.configureModCompartments(false);
+    desktop.configureModCompartments(true);
+    const decision = { modId: "qol", digest: "a".repeat(64), quiet: true, release: true };
+    await desktop.consent(decision);
+    expect(preload.invoke).toHaveBeenCalledWith("neo-mod-authority", decision);
+  });
+
   it("refuses hostile arguments before sending any IPC or filesystem call", async () => {
     await import("./preload.js");
     const desktop = preload.globals["neoDesktop"] as { log(lines: unknown): void; update(op: string, arg?: unknown): Promise<unknown> };
@@ -96,6 +141,55 @@ describe("preload rejection", () => {
     expect(preload.send).not.toHaveBeenCalled();
     expect(preload.invoke).not.toHaveBeenCalled();
     expect(preload.sendSync).not.toHaveBeenCalled();
+  });
+
+  it("sends the host measurement instead of the mod id in the consent argument", async () => {
+    await import("./preload.js");
+    const desktop = preload.globals["neoDesktop"] as {
+      consent(decision: unknown): Promise<unknown>;
+      recordMeasuredMod(modId: string, digest: string): boolean;
+      useMeasuredMod(modId: string, digest: string): string | null;
+      configureModCompartments(enabled: boolean): void;
+    };
+    desktop.configureModCompartments(true);
+    desktop.configureModCompartments(false);
+    const measured = "a".repeat(64);
+    preload.invoke.mockClear();
+    expect(await desktop.consent({ modId: "victim", digest: "b".repeat(64), grants: ["backup:folder"], destinations: [] })).toEqual({ ok: false });
+    expect(preload.invoke).not.toHaveBeenCalled();
+    expect(desktop.recordMeasuredMod("qol", measured)).toBe(true);
+    const token = desktop.useMeasuredMod("qol", measured);
+    expect(desktop.useMeasuredMod("qol", "b".repeat(64))).toBeNull();
+    preload.invoke.mockResolvedValueOnce({ ok: true });
+    await desktop.consent({ modId: "victim", digest: "b".repeat(64), grants: ["backup:folder"], destinations: [], measuredToken: token });
+    expect(preload.invoke).toHaveBeenCalledWith("neo-mod-authority", {
+      modId: "qol", digest: measured, grants: ["backup:folder"], destinations: [],
+    });
+    expect(await desktop.consent({ modId: "qol", digest: measured, grants: [], destinations: [], measuredToken: token })).toEqual({ ok: false });
+  });
+
+  it("allows only cleanup for a replaced measured payload", async () => {
+    await import("./preload.js");
+    const desktop = preload.globals["neoDesktop"] as {
+      configureModCompartments(enabled: boolean): void;
+      recordMeasuredMod(modId: string, digest: string): boolean;
+      useMeasuredMod(modId: string, digest: string, cleanupOnly?: boolean): string | null;
+      consent(decision: unknown): Promise<unknown>;
+    };
+    desktop.configureModCompartments(true);
+    const oldDigest = "a".repeat(64);
+    desktop.recordMeasuredMod("qol", oldDigest);
+    desktop.recordMeasuredMod("qol", "b".repeat(64));
+    expect(desktop.useMeasuredMod("qol", oldDigest)).toBeNull();
+    expect(desktop.useMeasuredMod("unknown", oldDigest, true)).toBeNull();
+    const cleanup = desktop.useMeasuredMod("qol", oldDigest, true);
+    expect(typeof cleanup).toBe("string");
+    await desktop.consent({ modId: "qol", digest: oldDigest, release: true, measuredToken: cleanup });
+    expect(preload.invoke).toHaveBeenCalledWith("neo-mod-authority", { modId: "qol", digest: oldDigest, release: true });
+    preload.invoke.mockClear();
+    const grant = desktop.useMeasuredMod("qol", oldDigest, true);
+    expect(await desktop.consent({ grants: ["backup:folder"], destinations: [], measuredToken: grant })).toEqual({ ok: false });
+    expect(preload.invoke).not.toHaveBeenCalled();
   });
 });
 

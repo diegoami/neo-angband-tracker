@@ -14,12 +14,13 @@
  * job lives in API 2, or why it has no API 2 form.
  */
 
-import type { ControllerKeyPress, DiscountRollHandler, GameObject, ModHooks, PlayerTileProvider, ModPluginContext, TvalValueAdjustContext, TvalValueAdjustHandler } from "@rpgm-tools/neo-angband-core";
-import { MOD_HOOK_FOLDS, inputToken, movementTunnelTest, objectValueReal, prefErrorPolicy, setPrefErrorPolicy, tokenIsCurrent, tunnelAux, TV, type CaveCmdDeps, type GameState, type PlayerCommand, type PrefErrorPolicy } from "@rpgm-tools/neo-angband-core";
+import type { ControllerKeyPress, DiscountRollHandler, GameObject, ModHooks, PlayerTileProvider, ModPluginContext, StoreAllocationFilter, TvalValueAdjustContext, TvalValueAdjustHandler } from "@rpgm-tools/neo-angband-core";
+import { MOD_HOOK_FOLDS, inputToken, movementTunnelTest, objectValueReal, prefErrorPolicy, setPrefErrorPolicy, tokenIsCurrent, tunnelAux, tvalFindName, TV, type CaveCmdDeps, type GameState, type PlayerCommand, type PrefErrorPolicy } from "@rpgm-tools/neo-angband-core";
 import {
   api2PolicyEffects,
   apiRangeVerdict,
   checkApi2Policies,
+  recordKey,
   type Api2HookName,
   type Api2Hooks,
   type Api2ModDefinition,
@@ -39,6 +40,7 @@ import { api2Engine, createApi2Host, disposeApi2Host, type Api2HostOptions } fro
 import type { ModPlugin } from "./mod-plugin";
 import { createIntentGate } from "./intent-gate";
 import { gameplayIntents } from "./mod-gameplay-intents";
+import { resolvedModSettings } from "./mod-settings-values";
 
 /** The API 1 plugin version an API 2 mod presents to the loader. */
 const SHIM_PLUGIN_API = 1;
@@ -68,7 +70,7 @@ export function checkApi2Definition(candidate: unknown): string | null {
   }
   if (d.presentation !== undefined) {
     if (d.presentation === null || typeof d.presentation !== "object") return "presentation is not an object";
-    for (const member of ["menu", "screen", "hud", "birth"] as const) {
+    for (const member of ["menu", "screen", "hud", "birth", "frontend"] as const) {
       if (d.presentation[member] !== undefined && typeof d.presentation[member] !== "function") return `presentation.${member} is not a function`;
     }
   }
@@ -81,7 +83,7 @@ export function checkApi2Definition(candidate: unknown): string | null {
     return "titleActions must declare an id, label and handler";
   }
   if (d.hooks === undefined && d.policies === undefined && d.start === undefined && d.controller === undefined &&
-    !d.presentation?.menu && !d.presentation?.screen && !d.presentation?.hud && !d.presentation?.birth && !d.birth && !d.actions?.length && !d.titleActions?.length) {
+    !d.presentation?.menu && !d.presentation?.screen && !d.presentation?.hud && !d.presentation?.birth && !d.presentation?.frontend && !d.birth && !d.actions?.length && !d.titleActions?.length) {
     return "an API 2 mod declares hooks, policies, start, controller or a combination";
   }
   return null;
@@ -105,8 +107,15 @@ function plain<T>(value: T): T {
  * The core hooks an API 2 hook set stands for. A hook the mod leaves out stays
  * absent, so it costs nothing and composes as no contribution at all.
  */
-export function api2ToModHooks(hooks: Api2Hooks): ModHooks {
+export function api2ToModHooks(hooks: Api2Hooks, granted: (capability: string) => boolean = () => true): ModHooks {
   const out: ModHooks = {};
+  if (hooks.helpText) out.helpText = (text, site) => hooks.helpText!(text, plain(site));
+  if (hooks.birthOptionHighlight) out.birthOptionHighlight = (option) => hooks.birthOptionHighlight!(plain(option));
+  if (hooks.birthOptionAnnotation && granted("registry:ui-entry")) out.birthOptionAnnotation = (option) => hooks.birthOptionAnnotation!(plain(option));
+  if (hooks.birthConfirmOptions && granted("registry:ui-entry")) out.birthConfirmOptions = (choice) => hooks.birthConfirmOptions!(plain(choice));
+  if (hooks.birthConfirmNote) out.birthConfirmNote = (choice) => hooks.birthConfirmNote!(plain(choice));
+  if (hooks.messagePauseAfter) out.messagePauseAfter = (raw) => hooks.messagePauseAfter!(raw);
+  if (hooks.runEndLine) out.runEndLine = (report) => hooks.runEndLine!(plain(report));
   if (hooks.messageText) {
     const f = hooks.messageText.bind(hooks);
     out.messageText = (raw) => f(raw);
@@ -161,6 +170,14 @@ export function api2ToModHooks(hooks: Api2Hooks): ModHooks {
     const f = hooks.shapeLearnObviousFlagsDirectly.bind(hooks);
     out.shapeLearnObviousFlagsDirectly = () => f();
   }
+  if (hooks.cursedLightRadius) {
+    const f = hooks.cursedLightRadius.bind(hooks);
+    out.cursedLightRadius = () => f();
+  }
+  if (hooks.completeRestEffects) {
+    const f = hooks.completeRestEffects.bind(hooks);
+    out.completeRestEffects = () => f();
+  }
   if (hooks.optionsChanged) {
     const f = hooks.optionsChanged.bind(hooks);
     out.optionsChanged = (options) => f(plain(options));
@@ -212,6 +229,8 @@ export interface Api2PolicyTargets {
     readonly cancelInput: (escapeCount: number) => void;
   };
   readonly stores: {
+    registerAllocationFilter?(handler: StoreAllocationFilter): void;
+    allocationFilterHandler?(): StoreAllocationFilter | null;
     registerDiscountRoll(handler: DiscountRollHandler): void;
     discountRollHandler?(): DiscountRollHandler | null;
   } | null;
@@ -224,6 +243,19 @@ export interface Api2PolicyTargets {
 
 export function api2PolicyModHooks(registrations: Api2PolicyRegistrations, active: () => boolean): ModHooks {
   const hooks: ModHooks = {};
+  if (registrations.loadRehydration) hooks.loadRehydration = active;
+  if (registrations.experienceUpdates) hooks.experienceUpdates = active;
+  if (registrations.flagIntersectionResult) hooks.flagIntersectionResult = active;
+  if (registrations.monsterOwnDropThefts) hooks.monsterOwnDropThefts = active;
+  if (registrations.monsterLoreCompleteness) hooks.monsterLoreCompleteness = active;
+  if (registrations.forgetUnlitImpassableTerrain) hooks.forgetUnlitImpassableTerrain = active;
+  if (registrations.classicSearch) hooks.classicSearch = active;
+  if (registrations.statusTerrainFromMemory) hooks.statusTerrainFromMemory = active;
+  if (registrations.missileCritFromState) hooks.missileCritFromState = active;
+  if (registrations.forcedDescentStairs) hooks.forcedDescentStairs = active;
+  if (registrations.forceFromBlastCenter) hooks.forceFromBlastCenter = active;
+  if (registrations.monsterArcheryFrequency) hooks.monsterArcheryFrequency = (frequency) =>
+    active() ? frequency > registrations.monsterArcheryFrequency!.greaterThan : null;
   if (registrations.walkBlockedByDiggable) hooks.walkBlockedByDiggable = (state, grid, deps) => {
       if (!active() || !movementTunnelTest(state, grid)) return null;
       tunnelAux(state, grid, deps as CaveCmdDeps);
@@ -233,6 +265,7 @@ export function api2PolicyModHooks(registrations: Api2PolicyRegistrations, activ
     if (!active() || !state.options) return;
     applyStartingOptions(state.options, registrations.startingOptions!);
   };
+  if (registrations.trapAllocation) hooks.trapAllocation = (allocation) => active() ? registrations.trapAllocation! : allocation;
   if (registrations.projectionRadiusClamp) hooks.projectionRadius = (rad, maxRange) => (active() && rad > maxRange ? maxRange : rad);
   if (registrations.levelRevisitTracking) hooks.levelRevisited = (chunk, frozenAt, now) => {
     if (!active()) return;
@@ -260,6 +293,37 @@ function applyStartingOptions(options: NonNullable<NonNullable<ModPluginContext[
   if (policy.hitpointWarn !== undefined) options.hitpointWarn = policy.hitpointWarn;
   if (policy.delayFactor !== undefined) options.delayFactor = policy.delayFactor;
   if (policy.lazymoveDelay !== undefined) options.lazymoveDelay = policy.lazymoveDelay;
+}
+
+const randartSizeContributions = new Map<string, { readonly multiplier: number; readonly active: () => boolean }>();
+
+export function removeApi2RandartSetSize(id: string): void {
+  randartSizeContributions.delete(id);
+}
+
+export function contributeApi2RandartSetSize(id: string, registrations: Api2PolicyRegistrations, active: () => boolean = () => true): () => void {
+  const policy = registrations.randartSetSize;
+  if (!policy) return () => undefined;
+  const contribution = { multiplier: policy.multiplier, active };
+  randartSizeContributions.set(id, contribution);
+  return () => {
+    if (randartSizeContributions.get(id) === contribution) randartSizeContributions.delete(id);
+  };
+}
+
+export function api2RandartSetSize(): { readonly multiplier: number; readonly modId: string } | undefined {
+  let result: { readonly multiplier: number; readonly modId: string } | undefined;
+  const ids = [...randartSizeContributions.keys()];
+  ids.sort((a, b) => {
+    const left = policyLoadOrder.indexOf(a);
+    const right = policyLoadOrder.indexOf(b);
+    return (left < 0 ? policyLoadOrder.length : left) - (right < 0 ? policyLoadOrder.length : right);
+  });
+  for (const id of ids) {
+    const contribution = randartSizeContributions.get(id)!;
+    if (contribution.active()) result = { multiplier: contribution.multiplier, modId: id };
+  }
+  return result;
 }
 
 const prefContributions = new Map<string, PrefErrorPolicy>();
@@ -391,6 +455,15 @@ export function installApi2PolicyRegistrations(
     state.isIgnored = (object: GameObject) => active() && shouldIgnoreByPolicy(ignoreRules, object) ? true : prior?.(object) ?? false;
   }
   const roll = registrations.discountRoll;
+  const excluded = registrations.storeAllocationExclude;
+  if (excluded && targets.stores?.registerAllocationFilter) {
+    const keys = new Set(excluded.map((selector) => selector.key));
+    const prior = targets.stores.allocationFilterHandler?.();
+    targets.stores.registerAllocationFilter((kind) => {
+      if (prior?.(kind) === false) return false;
+      return !active() || !keys.has(recordKey("object", { type: tvalFindName(kind.tval), name: kind.name }) ?? "");
+    });
+  }
   if (roll && targets.stores) {
     const prior = targets.stores.discountRollHandler?.();
     targets.stores.registerDiscountRoll((ctx) => (active() ? roll({ cost: ctx.cost, oneIn: (n) => ctx.rng.oneIn(n) }) : prior?.(ctx) ?? 0));
@@ -497,6 +570,7 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
   const hosts = new Set<ReturnType<typeof createApi2Host>>();
   let stopped = false;
   let releasePrefErrors: () => void = () => undefined;
+  let releaseRandartSize: () => void = () => undefined;
   let generation = 0;
   const build = (ctx: ModPluginContext, extra: Partial<Api2HostOptions> = {}) => {
     const mod = createApi2Host(ctx, { ...options(), activeHooks: active,
@@ -511,7 +585,7 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
     hosts.add(mod);
     return mod;
   };
-  for (const member of ["menu", "screen", "hud"] as const) {
+  for (const member of ["menu", "screen", "hud", "frontend"] as const) {
     const presenter = definition.presentation?.[member];
     if (!presenter) continue;
     Object.defineProperty(plugin, member, {
@@ -537,9 +611,10 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
       stopped = false;
       const installedGeneration = generation;
       releasePrefErrors();
+      releaseRandartSize();
       pluginPolicies.delete(plugin as ModPlugin);
       const engine = api2Engine(ctx, options());
-      const context = { id: ctx.id, flags: plain({ ...ctx.flags }), ...(engine ? { engine } : {}) };
+      const context = { id: ctx.id, flags: plain({ ...ctx.flags }), settings: plain({ ...resolvedModSettings(ctx.id) }), ...(engine ? { engine } : {}) };
       const declared = hooksOf?.(context);
       const policies = policiesOf?.(context);
       let fromTables: Api2Hooks | undefined;
@@ -565,10 +640,11 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
       }
       active = declaredHooks(merged);
       const fromApi2: ModHooks = merged ? {
-        ...api2ToModHooks(merged),
+        ...api2ToModHooks(merged, (capability) => options().grants.has(capability)),
         ...api2PolicyModHooks(pluginPolicies.get(plugin)?.registrations ?? {}, () => !stopped && generation === installedGeneration),
       } : {};
       const native = engine && engineHooksOf ? nativeHooks(engineHooksOf({ ...context, engine }), fromApi2) : {};
+      releaseRandartSize = contributeApi2RandartSetSize(ctx.id, pluginPolicies.get(plugin)?.registrations ?? {}, () => !stopped && generation === installedGeneration && options().grants.has("registry:randart-size"));
       const all = { ...native, ...fromApi2 };
       return Object.keys(all).length > 0 || merged ? all : undefined;
     };
@@ -610,7 +686,7 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
         !(opts.grants.has("state:interaction.read") || opts.grants.has("state:*.read")) ||
         (opts.execution !== "worker" && !opts.developerInProcess))) return undefined;
       const engine = api2Engine(ctx, opts);
-      if (definition.armed && !definition.armed({ id: ctx.id, flags: plain({ ...ctx.flags }), armed: ctx.controllerArmed === true, ...(engine ? { engine } : {}) })) return undefined;
+      if (definition.armed && !definition.armed({ id: ctx.id, flags: plain({ ...ctx.flags }), settings: plain({ ...resolvedModSettings(ctx.id) }), armed: ctx.controllerArmed === true, ...(engine ? { engine } : {}) })) return undefined;
       const lacking = [
         ...(opts.grants.has("state:interaction.read") || opts.grants.has("state:*.read") ? [] : ["state:interaction.read"]),
         ...(opts.grants.has("input:intent") ? [] : ["input:intent"]),
@@ -695,6 +771,7 @@ export function api2Plugin(definition: Api2ModDefinition, options: () => Api2Plu
     generation += 1;
     pluginPolicies.delete(plugin as ModPlugin);
     releasePrefErrors();
+    releaseRandartSize();
     const cached = pluginPolicies.get(plugin as ModPlugin);
     if (cached) removeApi2PolicyRegistrations(cached.id);
     try { definition.stop?.(); } finally {

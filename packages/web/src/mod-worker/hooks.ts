@@ -17,7 +17,7 @@
 
 import type { ModHooks } from "@rpgm-tools/neo-angband-core";
 import type { Api2Hooks, Api2PolicyRegistrations } from "@rpgm-tools/neo-angband-mod-sdk";
-import { api2PolicyModHooks, api2ToModHooks, contributeApi2PrefErrors, removeApi2PolicyRegistrations } from "../mod-api2-shim";
+import { api2PolicyModHooks, api2ToModHooks, contributeApi2PrefErrors, contributeApi2RandartSetSize, removeApi2PolicyRegistrations } from "../mod-api2-shim";
 
 /** What a settled Worker mod contributes. */
 export interface SettledWorkerHooks {
@@ -46,7 +46,8 @@ export function settleWorkerHooks(id: string, value: SettledWorkerHooks | null):
   settled.set(id, value === null ? null : {
     dispose: (() => {
       const release = contributeApi2PrefErrors(id, value.registrations ?? {});
-      return () => { release(); removeApi2PolicyRegistrations(id); };
+      const releaseSize = contributeApi2RandartSetSize(id, value.registrations ?? {});
+      return () => { release(); releaseSize(); removeApi2PolicyRegistrations(id); };
     })(),
     hooks: { ...api2ToModHooks(value.policies), ...api2PolicyModHooks(value.registrations ?? {}, () => settled.get(id)?.send === value.send) },
     notify: new Set(value.notify),
@@ -61,7 +62,7 @@ export function resetWorkerHooks(): void {
 }
 
 /** The notification hooks core calls. */
-const NOTIFY = ["optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"] as const;
+const NOTIFY = ["birthOptionHighlight", "optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"] as const;
 
 function forward(entry: () => Entry | null | undefined, hook: (typeof NOTIFY)[number]) {
   return (arg: unknown): void => {
@@ -76,6 +77,13 @@ function pendingHooks(id: string): ModHooks {
   const hooks = (): ModHooks | undefined => entry()?.hooks;
   return {
     messageText: (raw) => hooks()?.messageText?.(raw) ?? raw,
+    helpText: (raw, site) => hooks()?.helpText?.(raw, site) ?? null,
+    messagePauseAfter: (raw) => hooks()?.messagePauseAfter?.(raw) ?? false,
+    runEndLine: (report) => hooks()?.runEndLine?.(report) ?? null,
+    birthOptionHighlight: forward(entry, "birthOptionHighlight"),
+    birthOptionAnnotation: (option) => hooks()?.birthOptionAnnotation?.(option) ?? null,
+    birthConfirmOptions: (choice) => hooks()?.birthConfirmOptions?.(choice) ?? false,
+    birthConfirmNote: (choice) => hooks()?.birthConfirmNote?.(choice) ?? null,
     screenText: (raw, site) => hooks()?.screenText?.(raw, site) ?? raw,
     characterBackground: (text) => hooks()?.characterBackground?.(text) ?? text,
     objectInfoText: (text, site) => hooks()?.objectInfoText?.(text, site) ?? text,
@@ -85,6 +93,8 @@ function pendingHooks(id: string): ModHooks {
     objectListTiebreak: (a, b) => hooks()?.objectListTiebreak?.(a, b) ?? 0,
     saveNoiseScent: () => hooks()?.saveNoiseScent?.() ?? false,
     shapeLearnObviousFlagsDirectly: () => hooks()?.shapeLearnObviousFlagsDirectly?.() ?? false,
+    cursedLightRadius: () => hooks()?.cursedLightRadius?.() ?? false,
+    completeRestEffects: () => hooks()?.completeRestEffects?.() ?? null,
     walkBlockedByDiggable: (state, grid, deps) => hooks()?.walkBlockedByDiggable?.(state, grid, deps) ?? null,
     optionsChanged: forward(entry, "optionsChanged"),
     abilityGained: forward(entry, "abilityGained"),

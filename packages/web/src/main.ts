@@ -1,3 +1,4 @@
+import { initializeModIsolation, modCompartmentsEnabled } from "./mod-lockdown";
 import { TileModeState } from "./tile-mode-state";
 import { controlProfile } from "./control-profile";
 import { controlSurface, cancelAction, keyAction, directionActions, stopControlInput } from "./control-surface";
@@ -122,7 +123,6 @@ import {
   sidebarModel,
   sidebarLayout,
   statusLineModel,
-  playerRestingIsSpecial,
   PARITY_BASELINE,
   ENGINE_VERSION,
   createVisualsAnimator,
@@ -288,6 +288,7 @@ import {
   coreOnlyFrontend,
   frontendWorldFrameSink,
   installFrontend,
+  watchFrontendViews,
   type FrontendMapStream,
   type InstalledFrontend,
 } from "./frontend-runtime";
@@ -325,7 +326,7 @@ import {
   loadInstalledMods,
   uninstallMod,
 } from "./mod-install";
-import { activateModTransaction, stageModPlan, stageModRollback, previousModVersion, releasePreviousModVersions, type ModTransactionEnvironment } from "./mod-transactions";
+import { activateModTransaction, stageModPlan, stageModRollback, previousModVersion, releasePreviousModVersions, prepareModTransactionPermissions, type ModTransactionEnvironment } from "./mod-transactions";
 import { loadSessionMods } from "./mod-session";
 import type { ModUpgradeDeps } from "./mod-browse";
 import { pendingUpgrades, refreshInstalledMods, type ModUpgrade } from "./mod-refresh";
@@ -340,6 +341,7 @@ import { DEFAULT_AUTHORS_URL, fetchAuthors } from "./mod-authors";
 import { readConsent, writeConsent } from "./mod-consent";
 import { DEFAULT_REGISTRY_URL, fetchRegistry } from "./mod-curated";
 import { discoverMod, type DiscoverEnv } from "./mod-discover";
+import { createGithubReader } from "./github-cache";
 import { rawUrl } from "./mod-registry";
 import { currentPrompt, openPrompt } from "./prompt-wait";
 import {
@@ -435,7 +437,7 @@ import {
 import type { PrefsUiCtx } from "./prefs-ui";
 import { applyPrefText } from "./prefs-ui";
 import { CapabilitySet, unifiedCapabilities, type Api2PolicyRegistrations, birthChoiceFormat, parseDocument, serializeDocument, reloadStateFormat } from "@rpgm-tools/neo-angband-mod-sdk";
-import { loadGamePack, loadVisualsRecord, loadMonsterColorCycles, loadUiEntryPacks, loadEnabledModRuleDecls, loadEnabledModSettings, discoverContentModManifests, presentNamespaces, presentPackDigests, prefetchInstalledPackDigests, diskPackStatus, enabledModIds, composedRecords, sectionBirthChoices, missingLockedBirthSections } from "./pack";
+import { loadGamePack, loadVisualsRecord, loadMonsterColorCycles, loadUiEntryPacks, loadEnabledModRuleDecls, loadEnabledModSettings, discoverContentModManifests, presentNamespaces, presentPackDigests, prefetchInstalledPackDigests, diskPackStatus, enabledModIds, modManifestFor, composedRecords, sectionBirthChoices, missingLockedBirthSections } from "./pack";
 import { liveConflictLines } from "./mod-conflicts";
 import { composedObjects, hasFacet, resolveSectionState, sortModOrder } from "@rpgm-tools/neo-angband-mod-sdk";
 import {
@@ -455,7 +457,7 @@ import { runProfileScreen } from "./profile-ui";
 import { setPrefsStorage } from "./mod-prefs";
 import { startModWorker, type ModWorkerLike, type StartedModWorker } from "./mod-worker/host";
 import { settleWorkerHooks } from "./mod-worker/hooks";
-import { api2Plugin, api2DisplayOption, api2PluginRegistrations, installApi2PolicyRegistrations, removeApi2PrefErrors, setApi2PolicyLoadOrder } from "./mod-api2-shim";
+import { api2Plugin, api2DisplayOption, api2RandartSetSize, removeApi2RandartSetSize, api2PluginRegistrations, installApi2PolicyRegistrations, removeApi2PrefErrors, setApi2PolicyLoadOrder } from "./mod-api2-shim";
 import { createIsolatedModWorker } from "./mod-worker/isolation";
 import { stageModuleGraph } from "./mod-worker/staging";
 import { createModWorkerPanelRenderer } from "./mod-worker/panels";
@@ -468,7 +470,7 @@ import { C_FG, C_WARN } from "./mod-manager/classic-colors";
 import { recordTruthUse, requestTruthConsent, setTruthSaveWriter, type TruthCapability } from "./mod-truth-consent";
 import { drawPendingManagementConfirmation } from "./mod-manager/classic-confirmation";
 import { activeModHooks, resolveModRuleFlagsByMod } from "./mod-hooks";
-import { faultMessage, modDisplayName, reportModFault, setModNameLookup } from "./mod-problems";
+import { autoplayerTrouble, faultMessage, modDisplayName, reportModFault, setModNameLookup } from "./mod-problems";
 import {
   configureModHealth,
   FAULT_LIMIT,
@@ -606,7 +608,7 @@ import {
 import { promptRequest } from "./prompt-view";
 import { installRegions } from "./region-runtime";
 import type { ScreenHost, ScreenView } from "./screen-view";
-import { setScreenTextSource } from "./screen-text";
+import { setHelpTextSource, setScreenTextSource } from "./screen-text";
 import { showMonsterList } from "./monster-list";
 import { htmlScreenshot, DUMP_HTML, DUMP_FORUM } from "./screenshot";
 import { downloadUserFile, pickTextFile, setUserStorage } from "./userdir";
@@ -620,8 +622,8 @@ import { setBootPhase } from "./presentation-phase";
 import type { BuildOverviewParams, LevelOverview, Overview, OverviewGlyph } from "./mapview";
 import { runBirth } from "./birth";
 import { paintTitleArt, setSplashArt, showTitleScreen } from "./news";
-import { LookStore, NEO_PENDING_TEXT } from "./look-state";
-import { runLookChoice } from "./mod-manager/classic-look";
+import { LookStore } from "./look-state";
+import { enablePendingLook, runLookChoice } from "./mod-manager/classic-look";
 import { captureModList, ModListStore, ModSaveGuard, retainMissingModList, savedModReferences } from "./mod-manager/mod-lists";
 import { prepareSaveModList } from "./mod-manager/classic-mod-list";
 import { modSaveApprovalFormat } from "@rpgm-tools/neo-angband-mod-sdk";
@@ -751,7 +753,7 @@ import {
   type FakeRecallDeps,
 } from "./knowledge";
 import { createModKnowledge, type KnowledgeSources } from "./knowledge-read";
-import { buildRunReport, createRunReports } from "./run-report";
+import { buildRunReport, createRunReports, runEndLineFor } from "./run-report";
 import { notifyModSettingChanged, setModSettingSource } from "./mod-settings-values";
 import { retireSharedValues, setSharedValueFaultReporter } from "./mod-shared-values";
 import {
@@ -950,6 +952,8 @@ import { storageLines, type StorageTone } from "./storage-page";
 import { convertLegacySettings, readSetting, writeSetting } from "./settings-store";
 import { coreUsage, setCoreUsageRecording } from "./mod-core-usage";
 
+if (modCompartmentsEnabled) await initializeModIsolation();
+
 /* A dev build records which ctx.core names each mod reads, from before the first
  * mod context is built; __neo.coreUsage() reads the list back. A player's build
  * hands mods the bare namespace. */
@@ -1030,6 +1034,22 @@ try {
   scopedGameStorage = null; // no localStorage at all (private mode / no DOM)
 }
 setModStorage(scopedGameStorage);
+/* ONE reader for every release and repository read the game makes from GitHub's API
+ * (#493): the update check, the mod screens and a mod's `mod:read` lookups share its
+ * cache and its wait. Unscoped storage, because GitHub's answer is the same for every profile. */
+const githubReads = createGithubReader({
+  fetch: (url, init) => fetch(url, init),
+  storage: realGameStorage,
+});
+/* The mod screens' fetch, through that reader. `stale: true` lets a row show the last
+ * answer while GitHub asks the game to wait; `false` is for questions whose answer is
+ * "is anything newer", where an old answer would claim currency it does not have. */
+function githubDiscoverFetch(stale: boolean): DiscoverEnv["fetch"] {
+  return async (url) => {
+    const res = await githubReads.read(url, { stale });
+    return { ok: res.ok, status: res.status, retryAt: res.retryAt, source: res.source, text: () => res.text() };
+  };
+}
 const lookStore = new LookStore(scopedGameStorage, defaultModStore());
 setModLookHost({
   read: () => {
@@ -1182,6 +1202,19 @@ let modTransactionNotice: string | null = null;
     return null;
   });
   if (safeReason) log.info("mods", `safe mode: every mod is off for this session (${safeReason})`);
+
+  /* The enabled set is fixed for the page's life (a change reloads), so the
+   * declarations are read once; the player's values are read through the store.
+   * Hook and policy factories need them before character generation. */
+  const modSettingDecls = loadEnabledModSettings();
+  setModSettingSource({
+    declared: (modId) => modSettingDecls.get(modId) ?? [],
+    stored: (modId) => defaultModStore().getSettingValues()[modId] ?? {},
+    write: (modId, settingId, value) => {
+      defaultModStore().setSettingValue(modId, settingId, value);
+      lookStore.recordSetting(modId, settingId, value);
+    },
+  }, reportDisplayFault);
 
   /* And their CODE. Until this existed, a folder could contribute records and
    * never a line of behaviour - the whole SDK (patches, conflicts, the five
@@ -2033,8 +2066,12 @@ function bootGame(): ReturnType<typeof startGame> {
     /* storage disabled or corrupt: fall through to seed */
   }
   const startHooks = activeModHooks();
+  const birthOptions = birthStartOptions(seed, birthContinuation, (id, binding) =>
+    consentBinding(id) === binding && enabledModIds().includes(id) && (modHolds(id, "registry:randart-size") || modHolds(id, "registry:*")));
+  const randartSetSize = birthOptions.randartSetSize ?? api2RandartSetSize();
   const game = startGame(pack, {
-    ...birthStartOptions(seed, birthContinuation),
+    ...birthOptions,
+    ...(randartSetSize ? { randartSetSize } : {}),
     depth,
     // The effective mod-rule flags (qol / bug-fixes tweaks) for this session:
     // enabled mods' declared rules resolved against the player's saved choices.
@@ -2281,10 +2318,7 @@ setModReadDoor({
   env: () => ({
     engineVersion: ENGINE_VERSION,
     channel: readChannel(channelStore(), ENGINE_VERSION),
-    fetch: async (url) => {
-      const res = await fetch(url);
-      return { ok: res.ok, status: res.status, text: () => res.text() };
-    },
+    fetch: githubDiscoverFetch(true),
   }),
 });
 /* A shop line no item answers is one mod's fault, not a failed launch.
@@ -2454,6 +2488,7 @@ function charSheetOpts(): {
   uiEntryPacks: typeof uiEntryPacks;
   inspectExtras: ObjectInfoExtras;
   seedRandart: number;
+  randartSetSize?: { readonly multiplier: number; readonly modId: string };
   mods: { id: string; version: string }[];
   msg: (text: string) => void;
 } {
@@ -2468,6 +2503,7 @@ function charSheetOpts(): {
     // The char-dump extras ('f'): object_info_chardump blocks + [Randart seed].
     inspectExtras,
     seedRandart: game.randartSeed,
+    ...(game.randartSetSize ? { randartSetSize: game.randartSetSize } : {}),
     /* The dump's [Mods enabled] block - the same list the diagnostics report
      * carries, from the same source, so the two can never disagree. Empty with
      * no mods on, which writes no block at all and leaves a vanilla dump
@@ -3122,6 +3158,18 @@ function reportDisplayFault(id: string, problem: string, error: unknown): void {
  */
 let liveWorldSink: FrontendMapStream = frontendWorldFrameSink(coreFrontendSlot, reportDisplayFault);
 let liveHudSink: HudFrameSink = hudFrameSink(coreHudSlot, reportDisplayFault);
+let stopWatchingFrontendViews: () => void = () => {};
+
+function reportFrontendFault(id: string, problem: string, error: unknown): void {
+  reportDisplayFault(id, problem, error);
+  setTimeout(() => {
+    const name = modDisplayName(id);
+    void openModal(() => showTextScreen(term, "View unavailable", [
+      { text: name === undefined ? "A view failed, so the game switched back to the Neo Angband view." : `${name} failed, so the game switched back to the Neo Angband view.` },
+      { text: "This view stays off until the game reloads. You can review it on the Mods screen." },
+    ], "[ Press ESC to continue ]"));
+  }, 0);
+}
 
 // The message log: every message the engine emits this session, for the top
 // status line and the scrollable history (Ctrl-P). state.msg is the core's
@@ -3153,7 +3201,7 @@ let msgPending = 0;
  * tail is what gets re-packed rather than the whole message from its start.
  */
 let msgPendingOffset = 0;
-function say(text: string, type?: MessageType): void {
+function say(text: string, type?: MessageType, pauseAfter = false): void {
   if (!text) return;
   if (state.messages) {
     pushTypedMessage(
@@ -3162,9 +3210,10 @@ function say(text: string, type?: MessageType): void {
       type,
       (code) => state.messages!.typeColor(code),
       colorToCss,
+      pauseAfter,
     );
   } else {
-    msglog.push(text, UI_TEXT);
+    msglog.push(text, UI_TEXT, pauseAfter);
   }
   message = msglog.latest();
   messageColor = msglog.latestEntry()?.color ?? UI_TEXT;
@@ -3192,7 +3241,7 @@ state.msg = (raw: string, type?: MessageType): void => {
   // "message", then render it. state.events is attached below; before that
   // (early boot) the emit is simply skipped.
   state.events?.emit("message", { msg: text, type: code });
-  say(text, type);
+  say(text, type, state.modHooks?.messagePauseAfter?.(raw) ?? false);
   /* msgt's OTHER HALF (message.c:428-445): a typed message plays the sound bound
    * to its type. This sink is the port's msgt, and it is the only place that can
    * be, because it is the one point every msg()/msgt() in core and the shell
@@ -7007,87 +7056,10 @@ async function retireCmd(): Promise<void> {
 }
 
 // --- Rest (R, do_cmd_rest / textui_cmd_rest) ------------------------------
-// The full N-turn / conditional rest, replacing the single-turn hold stub
-// (gap 11.1). Faithful to cmd-cave.c:1619 do_cmd_rest and ui-command.c:191
-// textui_cmd_rest. The rest loop drives one game turn per iteration through the
-// live loop (advance), so process_world regenerates HP/SP and monsters act.
-//
-// RESTING STATE + THE CORE REGEN SEAMS: player_is_resting /
-// player_resting_can_regenerate (loop.ts) gate rest's x2 regen bonus and the
-// noise/scent-update suppression. WP-9 left those seams dormant (return false);
-// they must read a live resting counter off GameState. This command sets/tracks
-// that counter (state.resting) each turn; the seam reads are a core lock and are
-// listed as WIRING-NEEDED (loop.ts + context.ts) in the WP-11 report. Until the
-// orchestrator applies that wiring the rest still runs to completion faithfully,
-// only without the x2 speed-up.
-
-// REST_ special counts (player-util.h:53-55) and the regen threshold (:61).
+// REST_ special counts (player-util.h:53-55).
 const REST_COMPLETE = -2; // '&' rest until fully recovered / nothing to do
 const REST_ALL_POINTS = -1; // '*' rest until HP and SP are both full
 const REST_SOME_POINTS = -3; // '!' rest until HP or SP is full
-const REST_REQUIRED_FOR_REGEN = 5;
-// player_resting_repeat_count (player-util.c:1523): the last count entered, so
-// re-issuing rest with n == 1 repeats it.
-let restRepeatCount = 0;
-
-/* player_resting_is_special (player-util.c:1382) is core's now (game/context.ts,
- * beside state.resting) - this file used to carry a third copy of it. The REST_
- * constants above stay local because restingCompleteSpecial below reads them by
- * name. */
-const restingIsSpecial = playerRestingIsSpecial;
-
-/**
- * GameState carries a live resting counter for the loop.ts regen seams. The
- * field is a core lock (context.ts, WP-9/WP-10 territory); this local shape
- * lets the web command set it type-safely today and is byte-compatible with the
- * WIRING-NEEDED core addition. { count } mirrors upkeep->resting; { turnsRested }
- * mirrors the file-static player_turns_rested.
- */
-interface RestingState {
-  count: number;
-  turnsRested: number;
-}
-type StateWithRest = typeof state & { resting?: RestingState };
-
-/**
- * player_resting_complete_special (player-util.c:1495): decide whether a
- * conditional rest is finished. Returns true when resting should stop.
- */
-function restingCompleteSpecial(count: number): boolean {
-  const p = state.actor.player;
-  const t = p.timed;
-  if (count === REST_ALL_POINTS) {
-    return p.chp === p.mhp && p.csp === p.msp;
-  }
-  if (count === REST_COMPLETE) {
-    return (
-      p.chp === p.mhp &&
-      (p.csp === p.msp || playerHasCombatRegen()) &&
-      !(t[TMD.BLIND] ?? 0) &&
-      !(t[TMD.CONFUSED] ?? 0) &&
-      !(t[TMD.POISONED] ?? 0) &&
-      !(t[TMD.AFRAID] ?? 0) &&
-      !(t[TMD.TERROR] ?? 0) &&
-      !(t[TMD.STUN] ?? 0) &&
-      !(t[TMD.CUT] ?? 0) &&
-      !(t[TMD.SLOW] ?? 0) &&
-      !(t[TMD.PARALYZED] ?? 0) &&
-      !(t[TMD.IMAGE] ?? 0) &&
-      !p.wordRecall &&
-      !p.deepDescent
-    );
-  }
-  if (count === REST_SOME_POINTS) {
-    return p.chp === p.mhp || p.csp === p.msp;
-  }
-  return false;
-}
-
-/** player_has(p, PF_COMBAT_REGEN): the Blackguard mana-degen class flag, read
- * off the live derived player state (calc_bonuses' pflags union). */
-function playerHasCombatRegen(): boolean {
-  return state.playerState?.pflags.has(PF.COMBAT_REGEN) ?? false;
-}
 
 /**
  * A monster actually in view interrupts rest, gated by disturb_near - matching
@@ -7135,116 +7107,14 @@ async function restCmd(): Promise<void> {
     if (!Number.isFinite(turns) || turns <= 0) return;
     n = Math.min(turns, 9999);
   }
-  await driveRest(n);
+  driveRest(n);
 }
 
-/**
- * do_cmd_rest (cmd-cave.c:1619) driven turn by turn. Each iteration is one call
- * to do_cmd_rest: player_resting_step_turn (spend a turn, decrement the count,
- * bump the rested counter) then process_world via advance(); the loop continues
- * while player_is_resting, mirroring the engine's cmdq_push(CMD_REST) self-
- * continuation. disturb() equivalents (a visible monster, damage taken, a
- * level/death transition) cancel the rest, matching player_resting_cancel.
- */
-async function driveRest(nArg: number): Promise<void> {
-  let n = nArg;
-  const p = state.actor.player;
-
-  // Sanity: only the specified negative values are valid (cmd-cave.c:1628).
-  if (n < 0 && !restingIsSpecial(n)) return;
-
-  // First-turn upkeep (cmd-cave.c:1632-1642): remember an entered count, or
-  // reuse the remembered one when repeating (n == 1).
-  if (n > 1) restRepeatCount = n;
-  else if (n === 1) n = restRepeatCount;
-
-  // player_resting_set_count + the "stop if told to" guard (cmd-cave.c:1645).
-  if (n === 0 || (n < 0 && !restingIsSpecial(n))) return;
-
-  // cmd-cave.c:1662-1664: every self-continuation of a SPECIAL rest ('&', '*',
-  // '!') calls player_set_resting_repeat_count(player, 0), so a conditional rest
-  // wipes the remembered count. Since n never changes across a special rest's
-  // turns, doing it once here is equivalent to upstream's per-turn clear - and
-  // it happens even when the rest ends on its very first turn, because upstream
-  // reaches that branch whenever n is special regardless of the count.
-  if (restingIsSpecial(n)) restRepeatCount = 0;
-
-  const rest: RestingState = { count: Math.min(n, 9999), turnsRested: 0 };
-  (state as StateWithRest).resting = rest;
-
-  // Any keypress interrupts the rest (upstream flushes input -> disturb). The
-  // main key handler is gated by the modal wrapper, so this capturing listener
-  // is what catches the stop key while resting.
-  let interrupted = false;
-  const onStopKey = (ev: KeyboardEvent): void => {
-    ev.preventDefault();
-    ev.stopImmediatePropagation();
-    interrupted = true;
-  };
-  inputEvents.addEventListener("keydown", onStopKey, true);
-  // No message: upstream announces a rest ONLY through prt_state's "Rest" field
-  // in the status column (ui-display.c:957), which core's stateRuns now lights
-  // up off state.resting. The invented "Resting... (press any key to stop)" line
-  // that used to sit here was never cleared when the rest ended, so it outlived
-  // both a completed and a disturbed rest - and being an invented string, no
-  // census could see it.
-  render();
-
-  try {
-    for (;;) {
-      // Interruptions before spending the turn (a keypress, a monster already
-      // in view, or the world moved the player off the level): disturb().
-      if (dead || interrupted || anyVisibleMonster()) {
-        // Only the keypress arm reports it: "Cancelled." comes from
-        // check_for_player_interrupt (ui-game.c:663), and the monster /
-        // damage disturbs are silent. Said here rather than through the engine
-        // hook because this loop, not the engine, drives the rest (WP-11).
-        if (interrupted && !dead) say(t("main.command.cancelled", "Cancelled."));
-        break;
-      }
-
-      const hpBefore = p.chp;
-      const spBefore = p.csp;
-
-      // player_resting_step_turn (player-util.c:1472): decrement the timed
-      // count, bump the rested counter; the seams read these during advance().
-      if (rest.count > 0) rest.count -= 1;
-      // Upstream bumps TWO counters here (player-util.c:1487-1488) and this loop
-      // bumped one. player_turns_rested is the x2-regen gate that resets per
-      // rest; player->resting_turn is the lifetime total the character sheet's
-      // "Resting" line shows, and it is reset only at birth. Without this the
-      // sheet read 0 for every character forever. PORT_TODO 3.13.
-      rest.turnsRested += 1;
-      state.restingTurn = (state.restingTurn ?? 0) + 1;
-
-      // Take the turn: one hold action drives one player turn plus the world
-      // catching up (process_world regenerates; monsters act).
-      commandBuffer.push({ code: "hold" });
-      advance();
-
-      if (dead || state.generateLevel) break;
-
-      // Damage taken this turn disturbs the rest (take_hit's disturb()).
-      if (p.chp < hpBefore || p.csp < spBefore) break;
-
-      // A monster that just came into view disturbs the rest.
-      if (anyVisibleMonster()) break;
-
-      // Conditional-rest completion (player_resting_complete_special).
-      if (restingIsSpecial(rest.count) && restingCompleteSpecial(rest.count)) break;
-
-      // Timed rest exhausted (player_resting_count == 0, not special).
-      if (rest.count === 0 && !restingIsSpecial(rest.count)) break;
-
-      // Yield so the render/animation loop can paint between turns.
-      await new Promise<void>((r) => setTimeout(r, 0));
-    }
-  } finally {
-    inputEvents.removeEventListener("keydown", onStopKey, true);
-    delete (state as StateWithRest).resting;
-    void REST_REQUIRED_FOR_REGEN; // seam threshold; read by loop.ts (WIRING-NEEDED)
-    render();
-  }
+/** Queue Core's rest command so CMD_REPEAT remembers the player's rest request. */
+function driveRest(count: number): void {
+  if (anyVisibleMonster()) return;
+  commandBuffer.push({ code: "rest", args: { count } });
+  advance();
 }
 
 // --- High scores (task #28: score.c / ui-score.c) -------------------------
@@ -7488,6 +7358,7 @@ setModProfilesControl((id, caps) => createModProfiles(id, caps, {
     ...[...discoverTrustedPlugins().values()].map((p) => p.manifest),
     ...diskPacks().packs.map((p) => p.manifest)],
   hasController: (modId) => activeModCode().plugins.some((p) => p.id === modId && !!p.plugin.controller),
+  enabledIn: (storage) => enabledModIds({ ignoreSafeLaunch: true, storage, persistedOnly: true }),
   canSwitch: () => gameScreenLive
     ? { ok: false, reason: "Profiles can be switched before play begins." }
     : { ok: true },
@@ -7500,17 +7371,6 @@ setModProfilesControl((id, caps) => createModProfiles(id, caps, {
     reloadAfterModChange({ resume: false });
   },
 }));
-/* The enabled set is fixed for the page's life (a change reloads), so the
- * declarations are read once; the player's values are read through the store. */
-const modSettingDecls = loadEnabledModSettings();
-setModSettingSource({
-  declared: (modId) => modSettingDecls.get(modId) ?? [],
-  stored: (modId) => defaultModStore().getSettingValues()[modId] ?? {},
-  write: (modId, settingId, value) => {
-    defaultModStore().setSettingValue(modId, settingId, value);
-    lookStore.recordSetting(modId, settingId, value);
-  },
-}, reportDisplayFault);
 setSharedValueFaultReporter(reportDisplayFault);
 setModSavesControl(createModSaves({
   onChange: onRosterChange,
@@ -8097,6 +7957,10 @@ async function buildModManagerDeps(): Promise<ModManagerDeps> {
   return {
     store,
     look: lookStore,
+    modCompartments: {
+      get: () => readSetting(localStorage, "modCompartments") === true,
+      set: (enabled) => writeSetting(localStorage, "modCompartments", enabled),
+    },
     modLists,
     saveReferences: (id, tag) => savedModReferences(id, tag, realGameStorage),
     listCatalog: () =>
@@ -8269,13 +8133,21 @@ let gameMenuCursor = 0;
  */
 async function openGameMenu(): Promise<void> {
   for (;;) {
-    if (!(await gameMenuOnce())) return;
+    let action: (() => Promise<void>) | undefined;
+    const again = await openModal(() => gameMenuOnce((run) => { action = run; }));
+    if (action) {
+      await action();
+      return;
+    }
+    if (!again) return;
   }
 }
 
 /** One pass of the game menu. False means "stop showing it". */
-async function gameMenuOnce(): Promise<boolean> {
-  const entries = gameMenuEntries({ canQuit: desktopQuitAvailable() });
+async function gameMenuOnce(onModAction: (run: () => Promise<void>) => void): Promise<boolean> {
+  const entries = gameMenuEntries({ canQuit: desktopQuitAvailable(),
+    ...(installedFrontend.views.length > 1 ? { activeView: installedFrontend.views.find((view) => view.id === installedFrontend.id)!.name } : {}),
+  });
   const pick = await selectFromMenu(
     term,
     "core:game-menu",
@@ -8283,6 +8155,7 @@ async function gameMenuOnce(): Promise<boolean> {
     entries.map((e) => e.item),
     gameMenuFooter(),
     {
+      onModAction,
       initialCursor: gameMenuCursor,
       onHighlight: (i) => {
         gameMenuCursor = i;
@@ -8331,6 +8204,9 @@ async function gameMenuOnce(): Promise<boolean> {
       // not in '=' (do_cmd_options). The web analog lives here in the game menu.
       await runTileModePage(term, tileModeMenu);
       break;
+    case "cycle-view":
+      installedFrontend.cycle();
+      return false;
     case "mods":
       await openModManager();
       break;
@@ -8423,12 +8299,14 @@ async function gameMenuOnce(): Promise<boolean> {
  */
 async function showTombstone(diedFrom: string): Promise<void> {
   const p = state.actor.player;
+  const runEndLine = runEndLineFor(state, playerName);
   if (p.totalWinner) {
-    await showTextScreen(term, winnerScreen());
+    await showTextScreen(term, winnerScreen(runEndLine));
   }
   const title = p.cls.titles[Math.trunc((p.lev - 1) / 5)] ?? "";
   const retired = diedFrom === "Retiring";
   const view = tombstoneScreen({
+    runEndLine,
     fullName: p.fullName || playerName || "",
     title,
     className: p.cls.name,
@@ -8530,6 +8408,7 @@ async function runDeathMenu(): Promise<void> {
             messages: msglog.all().map((m) => m.text),
             diedFrom: state.actor.player.diedFrom || "the dungeon",
             seedRandart: game.randartSeed,
+            ...(game.randartSetSize ? { randartSetSize: game.randartSetSize } : {}),
             /* The death dump is the one people actually post, so it is the one
              * that most needs to say what was running. */
             mods: enabledModSummary(),
@@ -8793,15 +8672,15 @@ async function showFloorPileScreen(pile: GameObject[]): Promise<void> {
 // Feed player commands to the loop from a small buffer; runGameLoop pulls
 // through state.nextCommand and returns INPUT when the buffer empties.
 const commandBuffer: PlayerCommand[] = [];
-// CMD_REPEAT memory (cmd-core.c:247-258): the last non-repeat command handed to
-// the loop, so 'n' / ^V can re-dispatch it with its stored args (direction,
+// CMD_REPEAT memory (cmd-core.c:247-258): the last non-background, non-repeat
+// command handed to the loop, so 'n' / ^V can re-dispatch it with its stored args (direction,
 // item, target). Recorded as the loop consumes commands so it survives the
 // async prompt each shell command runs before pushing.
 let lastRepeatCmd: PlayerCommand | null = null;
 state.nextCommand = (): PlayerCommand | null => {
   const cmd = commandBuffer.shift() ?? null;
   if (cmd) emitPlayerCommand(cmd, "play", cmd.code === "repeat" ? lastRepeatCmd : null);
-  if (cmd && cmd.code !== "repeat") lastRepeatCmd = cmd;
+  if (cmd && cmd.code !== "repeat" && !cmd.background) lastRepeatCmd = cmd;
   return cmd;
 };
 
@@ -8852,11 +8731,6 @@ let caretPending = false;
 const keyRepeatTracker = createKeyRepeatTracker();
 setModKeyRepeatControl(() => keyRepeatTracker.last());
 state.checkInterrupt = (): InterruptResponse => {
-  /* The resting arm of the C's gate is answered by driveRest, which owns the
-   * rest lifecycle in this port (WP-11) and already yields - and pauses - once
-   * per rest turn. Pausing here as well would strand the {hold} it has queued
-   * in commandBuffer and double-count that turn. */
-  if (state.resting) return "go";
   if (interruptKey) {
     interruptKey = false;
     return "cancel";
@@ -11316,7 +11190,8 @@ async function pumpMessages(preLen: number, force = false): Promise<void> {
   const fresh = msglog.rawSince(preLen);
   // `preLen` is always the caller's snapshot of `msgPending`, so `msgPendingOffset`
   // still names how far into `fresh[0]` (if any) the pending cursor sits.
-  const { pages, pendingFrom, pendingOffset } = packMessages(fresh, term.size().cols, msgPendingOffset);
+  const { pages, pendingFrom, pendingOffset, pauseAfterFinal } = packMessages(fresh, term.size().cols, msgPendingOffset);
+  const flushed = force || pauseAfterFinal === true;
   const autoMore = state.options?.get("auto_more") ?? false;
   /* `force` is message_flush (ui-input.c L609-635), which the caller signals
    * before replacing the screen: it flushes the PENDING line too, so nothing is
@@ -11328,8 +11203,8 @@ async function pumpMessages(preLen: number, force = false): Promise<void> {
    * Either way the flushed pages are gone: msg_flush erases row 0 and zeroes
    * message_column, and this cursor is that erasure - only the unflushed tail
    * may be shown again on the next step of a self-continuing command. */
-  msgPending = force ? msglog.rawLength() : preLen + pendingFrom;
-  msgPendingOffset = force ? 0 : pendingOffset;
+  msgPending = flushed ? msglog.rawLength() : preLen + pendingFrom;
+  msgPendingOffset = flushed ? 0 : pendingOffset;
   if (fresh.length > 0) {
     messageColor = fresh[fresh.length - 1]?.color ?? UI_TEXT;
   }
@@ -11337,7 +11212,7 @@ async function pumpMessages(preLen: number, force = false): Promise<void> {
   /* How many pages end in a "-more-" the player has to answer. auto_more (and a
    * keymap's auto-more) skips msg_flush's anykey() but not its erase, so the
    * pages still happen; only the waiting does not. */
-  const prompts = autoMore ? 0 : force ? pages.length : pages.length - 1;
+  const prompts = autoMore ? 0 : flushed ? pages.length : pages.length - 1;
   const last = pages[pages.length - 1] ?? "";
   if (prompts === 0) {
     // display_message packs the whole turn's messages onto row 0 (ui-input.c
@@ -11345,7 +11220,7 @@ async function pumpMessages(preLen: number, force = false): Promise<void> {
     // acid!" + "You feel your life draining away!") shows them concatenated -
     // not just the newest one, which is all render() drew. Put the packed page
     // on the top line so no earlier message is dropped.
-    message = force ? "" : last;
+    message = flushed ? "" : last;
     render();
     return;
   }
@@ -11372,7 +11247,7 @@ async function pumpMessages(preLen: number, force = false): Promise<void> {
   });
   // Term_erase(0, 0, 255) at the tail of the forced flush; otherwise the last
   // page stays on row 0, which is where display_message left it.
-  message = force ? "" : last;
+  message = flushed ? "" : last;
   render();
 }
 
@@ -11515,8 +11390,8 @@ function storeAtPlayer(): Store | null {
 
 /**
  * Re-enter the loop on the next macrotask to take the next step of a
- * self-continuing command (a run, a pathfind, an auto-repeated dig). The engine
- * already holds the continuation on its cmdQueue, so this consumes nothing and
+ * self-continuing command (a run, a rest, a pathfind, an auto-repeated dig).
+ * The engine already holds the continuation on its cmdQueue, so this consumes nothing and
  * decides nothing - it exists because the browser can only deliver the keypress
  * that ABORTS a run (check_for_player_interrupt, ui-game.c:645) when the event
  * loop turns. Upstream redraws every step of a run too (Term_fresh in
@@ -12016,6 +11891,7 @@ function continueAdvance(
       await showTombstone(diedFrom);
       await runDeathMenu();
     });
+    return; // The end-screen modal owns the rest of this turn's tail.
   } else if (status === LOOP_STATUS.LEVEL_CHANGE) {
     // on_new_level (game-world.c:1027-1031): EVENT_MESSAGE_FLUSH *then*
     // EVENT_NEW_LEVEL_DISPLAY. The stair message ("You enter a maze of down
@@ -12632,6 +12508,11 @@ inputEvents.addEventListener("keydown", (ev) => {
     return;
   }
   if (!ev.ctrlKey && !ev.altKey && !ev.metaKey) {
+    if (ev.key === "F6") {
+      ev.preventDefault();
+      installedFrontend.cycle();
+      return;
+    }
     // TAB never moves focus off the game canvas (it is a roguelike command key).
     if (ev.key === "Tab") ev.preventDefault();
     // The full command table, faithful to ui-game.c's cmd_info arrays. Each row
@@ -12675,7 +12556,7 @@ inputEvents.addEventListener("keydown", (ev) => {
     // (so a player who does not know the keys is never stuck).
     if (ev.key === "Escape") {
       ev.preventDefault();
-      void openModal(openGameMenu);
+      void openGameMenu();
       return;
     }
   }
@@ -13385,6 +13266,10 @@ async function maybeBirth(): Promise<BootStep> {
     const choice = offeredChoice !== undefined
       ? offeredChoice
       : await runBirth(term, players.races, players.classes, {
+        birthOptionHighlight: (option) => state.modHooks?.birthOptionHighlight?.(option),
+        birthOptionAnnotation: (option) => state.modHooks?.birthOptionAnnotation?.(option) ?? null,
+        birthConfirmOptions: (choice) => state.modHooks?.birthConfirmOptions?.(choice) ?? false,
+        birthConfirmNote: (choice) => state.modHooks?.birthConfirmNote?.(choice) ?? null,
         // ui-birth.c draws random race/class/*/@/roller from the main game RNG.
         rng: state.rng,
         quickstart: birthChoice
@@ -13442,7 +13327,10 @@ async function maybeBirth(): Promise<BootStep> {
       reloadStorage.setItem(FORCE_NEW_KEY, "1");
       // Persist the advanced stream so the post-birth reload's startGame
       // continues from this position (store_reset / seeds / level gen).
-      reloadStorage.setItem(BIRTH_RNG_KEY, encodeBirthContinuation(seed, state.rng.getState()));
+      const randartSetSize = api2RandartSetSize();
+      const binding = randartSetSize ? consentBinding(randartSetSize.modId) : null;
+      reloadStorage.setItem(BIRTH_RNG_KEY, encodeBirthContinuation(seed, state.rng.getState(),
+        randartSetSize && binding ? { ...randartSetSize, binding } : undefined));
     } catch {
       /* storage disabled: the reload still starts a fresh game via ?new */
     }
@@ -13606,8 +13494,7 @@ async function maybeTitle(): Promise<TitleChoice | null> {
       showTitleScreen(
         term,
         {
-          look: lookStore.read().active,
-          ...(lookStore.read().pending ? { lookPending: NEO_PENDING_TEXT } : {}),
+          ...lookStore.titleOptions(modManifestFor("anybandui"), enabledModIds({ ignoreSafeLaunch: true }).includes("anybandui")),
           canLoad: living || resumedActive,
           canOpen: listRoster().length > 0,
           canQuit: desktopQuitAvailable(),
@@ -13712,6 +13599,7 @@ async function runUpdateCheck(channel: UpdateChannel): Promise<UpdateCheck> {
     if (!machine) return { ok: true, update: null };
     return await checkForUpdate({
       fetch: globalThis.fetch.bind(globalThis),
+      read: githubReads.read,
       machine,
       current: ENGINE_VERSION,
       channel,
@@ -13806,6 +13694,7 @@ function reloadAfterModChange(opts?: { showGraphics?: boolean; resume?: boolean 
   /* Back to candidate zero, not to nothing: the page has not re-composed yet
    * and the autosave below can still repaint, so the map needs an owner the
    * whole way down. A departing mod's sink must not be that owner. */
+  stopWatchingFrontendViews?.();
   installedFrontend = coreFrontendSlot;
   try {
     autosave(true); // keep the live hero before the page re-composes
@@ -13914,7 +13803,22 @@ function tryBorgCommand(): void {
     (loaded) => typeof loaded.plugin.controller === "function",
   );
   if (!candidate) {
-    say(t("main.borg.no-autoplayer", "You do not have an autoplayer mod installed."));
+    /* #482: an enabled autoplayer that did not start is named, with the place
+     * that says why, instead of being reported as never installed. */
+    const status = diskPackStatus();
+    const trouble = autoplayerTrouble(
+      enabledModIds().flatMap((id) => modManifestFor(id) ?? []),
+      status.problems,
+      status.skipped,
+      [...activeModCode().plugins, ...activeModCode().workers].map((loaded) => loaded.id),
+    );
+    say(
+      trouble === null
+        ? t("main.borg.no-autoplayer", "You do not have an autoplayer mod installed.")
+        : trouble.kind === "failed"
+          ? t("main.borg.autoplayer-failed", "The autoplayer mod {name} failed to load. Open Mods from the Escape menu to see why.", { name: trouble.name })
+          : t("main.borg.autoplayer-not-running", "The autoplayer mod {name} is not running. Open Mods from the Escape menu to see why.", { name: trouble.name }),
+    );
     render();
     return;
   }
@@ -14081,7 +13985,8 @@ async function chooseGameUpdatePass(
  */
 function modTransactionEnvironment(): ModTransactionEnvironment {
   return {
-    install: { fetch: (url) => fetch(url), subtle: crypto.subtle, scope: globalThis, now: () => new Date().toISOString() },
+    preparePermissions: (payloads) => prepareModTransactionPermissions(payloads, crypto.subtle),
+    install: { fetch: (url) => fetch(url, { signal: AbortSignal.timeout(30_000) }), subtle: crypto.subtle, scope: globalThis, now: () => new Date().toISOString() },
     store: defaultModStore(), profileId: profileStore.activeId(), allowed: () => readConsent(channelStore()),
     configurationStore: (id) => new ModStore(realGameStorage ? scopedStorage(realGameStorage, id) : null),
     saveReferences: (id, tag) => savedModReferences(id, tag, realGameStorage),
@@ -14097,13 +14002,19 @@ function modBrowseDeps(): ModUpgradeDeps {
     get channel() {
       return readChannel(channelStore(), ENGINE_VERSION);
     },
-    fetch: async (url) => {
-      const res = await fetch(url);
-      return { ok: res.ok, status: res.status, text: () => res.text() };
+    fetch: githubDiscoverFetch(true),
+  };
+  /* The installed-mod update check: "nothing newer" from an old tag list would be a
+   * claim the game cannot stand behind, so it waits out GitHub's limit instead. */
+  const refreshEnv: DiscoverEnv = {
+    engineVersion: ENGINE_VERSION,
+    get channel() {
+      return readChannel(channelStore(), ENGINE_VERSION);
     },
+    fetch: githubDiscoverFetch(false),
   };
   const installEnv = {
-    fetch: (url: string) => fetch(url),
+    fetch: (url: string) => fetch(url, { signal: AbortSignal.timeout(30_000) }),
     subtle: crypto.subtle,
     scope: globalThis,
     now: () => new Date().toISOString(),
@@ -14187,9 +14098,9 @@ function modBrowseDeps(): ModUpgradeDeps {
     /* One tags call per installed mod, made only when the player opens the update
      * screen. NOT at boot: it is a network round trip per mod against an
      * unauthenticated rate limit of sixty an hour, on the code path whose latency
-     * was the town-map flash, and the alternative - caching the answer - is a
-     * stale claim wearing a fresh one's wording. */
-    refresh: async () => refreshInstalledMods(await installedMods(globalThis), discoverEnv),
+     * was the town-map flash. The shared reader answers a repeat within its fresh
+     * window from the cache, and never answers from an older one (refreshEnv). */
+    refresh: async () => refreshInstalledMods(await installedMods(globalThis), refreshEnv),
   };
 }
 
@@ -15311,7 +15222,7 @@ async function checkBackupArrivals(): Promise<void> {
     if (!CapabilitySet.fromManifest(loaded.manifest).has("backup:folder")) continue;
     let files: readonly BackupFileRead[];
     try {
-      files = await readBackupFiles(loaded.id);
+      files = await readBackupFiles(loaded.id, globalThis, false, true);
     } catch {
       continue; // a faulting platform bridge must not block the rest of boot
     }
@@ -15578,10 +15489,10 @@ async function bootMenus(): Promise<void> {
       await openModal(() => openModManager({ resume: false }));
       continue;
     }
-    if (choice === "look") {
+    if (choice === "look" || choice === "enable-look") {
       const deps = await modManagerDeps();
-      deps.requestReload = () => reloadAfterModChange({ resume: false });
-      await openModal(() => runLookChoice(term, deps));
+      deps.requestReload = (opts) => reloadAfterModChange({ ...opts, resume: false });
+      await openModal(() => withUnfilteredSystemScreen(() => withHostManagementScreen(() => choice === "enable-look" ? enablePendingLook(term, deps) : runLookChoice(term, deps))));
       continue;
     }
     if (choice === "install") {
@@ -16295,6 +16206,7 @@ const folderRuleFlags = resolveModRuleFlagsByMod();
  * ask it again anyway. */
 const sessionFacts: ModSessionFacts = { newCharacter: bootedNew && !birthPending };
 setModControllerArmedControl((id) =>
+  justConfirmedAutoplayerId === autoplayerConfirmationKey(id) ||
   (requestedControllerId === id && (birthPending || sessionFacts.newCharacter === true)) ||
   /* #430: the boot of the character a load asked its autoplayer to carry on with. */
   (loadRolledOnId === id && !birthPending));
@@ -16316,6 +16228,7 @@ const workerPanelRenderer = createModWorkerPanelRenderer();
  * page next loads. The mod list on disk is left as it is. */
 function modSwitchedOff(off: ModSwitchOff): void {
   removeApi2PrefErrors(off.id);
+  removeApi2RandartSetSize(off.id);
   reportModFault(
     off.id,
     off.reason === "stall"
@@ -16420,7 +16333,7 @@ const workerGrants = (loaded: LoadedModWorker): readonly string[] => unifiedCapa
         flags,
         engine: ENGINE_VERSION,
         newCharacter: sessionFacts.newCharacter ?? false,
-        controllerArmed: reloadStorage.getItem(AUTOPLAYER_JUST_CONFIRMED_KEY) === autoplayerConfirmationKey(loaded.id),
+        controllerArmed: context.controllerArmed === true || reloadStorage.getItem(AUTOPLAYER_JUST_CONFIRMED_KEY) === autoplayerConfirmationKey(loaded.id),
         net: context.net !== undefined,
         api: (options) => createApi2Host(context, { grants: capabilities, panels: workerPanelRenderer, ...options, execution: "worker" }),
         readAsset: async (path) => {
@@ -16656,15 +16569,8 @@ for (const id of enabledModIds()) {
 game.resolveInitialStoreDiscounts();
 firstLevel.modsRegistered();
 
-/* The display slot is last-load-wins, unlike the autoplayer's historical
- * first-claim guard. Select BEFORE invoking: a lower front end never gets a
- * chance to mount anything when a later mod replaces it.
- *
- * CORE'S RENDERER IS CANDIDATE ZERO, in the same list and under the same rule.
- * It is not a fallback the selection falls through to - it is what wins when no
- * mod outranks it, and what a faulting replacement hands the map back to. A mod
- * must hold `display:replace` to be eligible at all; declaring frontend()
- * without it is reported against that mod and leaves core drawing. */
+/* Lazy view construction prevents inactive mods from mounting display elements.
+ * Core stays available because it is the recovery target for every view. */
 function displayCandidateContext(id: string): ModPluginContext {
   const loaded = activeModCode().plugins.find((plugin) => plugin.id === id);
   /* Candidate zero has no pack behind it, so there are no own-files and no
@@ -16699,9 +16605,14 @@ function displayCandidateContext(id: string): ModPluginContext {
 installedFrontend = installFrontend(
   [coreFrontend, ...activeModCode().plugins],
   displayCandidateContext,
-  reportDisplayFault,
+  reportFrontendFault,
+  localStorage,
+  enabledModIds(),
 );
-liveWorldSink = frontendWorldFrameSink(installedFrontend, reportDisplayFault);
+liveWorldSink = frontendWorldFrameSink(installedFrontend, reportDisplayFault, true);
+stopWatchingFrontendViews = watchFrontendViews(installedFrontend, () => {
+  liveWorldSink = frontendWorldFrameSink(installedFrontend, reportFrontendFault, true);
+});
 
 /* THE HUD, region by region. Same rule, applied three times: the last enabled
  * mod holding `ui:<region>.replace` draws that region, and everything nobody
@@ -16733,6 +16644,7 @@ setUiFaultReporter(reportDisplayFault);
  * state.modHooks) reaches the next screen without re-wiring. With no mod
  * contributing it the getter answers undefined and every text stays as built. */
 setScreenTextSource(() => state.modHooks?.screenText);
+setHelpTextSource(() => state.modHooks?.helpText);
 setMenuPresenter(
   installMenu([...activeModCode().plugins], displayCandidateContext, reportDisplayFault),
 );

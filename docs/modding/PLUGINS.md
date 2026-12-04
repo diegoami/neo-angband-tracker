@@ -594,9 +594,9 @@ The manifest must request `display:replace`, and the player must approve it:
 
 Declaring `frontend` without it is reported by name, and the game keeps drawing. It is not a `registry:` domain, and `registry:*` does not cover it: an override grant changes one named game system among many, while this one means everything the player sees of the dungeon comes from the mod. `controller` requires `command:add` for the same reason.
 
-For TypeScript, import the public data contract type-only from the SDK: `import type { WorldFrame, WorldFrameSink } from "@rpgm-tools/neo-angband-mod-sdk"`. The build erases that import, so a folder plugin still has no bare runtime dependency. There is one slot, and the last eligible mod in load order wins; earlier frontend factories are not called. The host hands the winner a frozen, structurally owned snapshot per real map repaint. You can keep it for an animation frame, but it cannot expose or mutate the live player-grid object. A frontend that throws loses that display attempt, and the game's own renderer takes over again.
+TypeScript authors can import the public data contract from the SDK as types only: `import type { WorldFrame, WorldFrameSink } from "@rpgm-tools/neo-angband-mod-sdk"`. The build erases that import, so a folder plugin still has no bare runtime dependency. Each eligible front end registers a view under its manifest name, and F6 or the Game menu cycles through those views and the default glyph view. The host remembers the active view for each install, and with no saved preference the last eligible mod starts active. A view's factory runs only when that view is selected, and the incoming sink receives the current frozen frame and geometry immediately. On a switch, a sink's optional `suspend()` hides its display elements, while older sinks receive a frame with no regions and a covering system region. If a view fails, the host skips it until reload, resumes glyphs, and shows a notice. The keymap editor can bind another key to `[F6]` or replace F6's action. [MOD_SEAMS.md](MOD_SEAMS.md) describes the host list and storage.
 
-The game's own renderer is candidate zero in the same list. It declares `frontend` and `display:replace` the same way a mod does, and it wins whenever no mod outranks it; the selection never falls through to it as a fallback. So the seam is proven against a real front end: the one the game ships is built through it.
+The game's own renderer is candidate zero in the same list. It stays available throughout the cycle and comes back when a mod view fails.
 
 This replaces the map display only. Menus still use `registry:menu`, and input still enters through the host's device-neutral input door; gamepad bindings and whole-screen ownership are later seams.
 
@@ -1188,9 +1188,10 @@ register(host, ctx) {
 }
 ```
 
-`core:game-menu` is the only action location in this API version. A callback
-that throws is reported against its mod and returns the player to the Game menu;
-it never falls through to a similarly positioned core row.
+`core:game-menu` is the only action location in this API version. The Game menu
+closes before the callback runs, so the callback can open a panel. A callback
+that throws is reported against its mod; it never falls through to a similarly
+positioned core row.
 
 Plugin code runs **in process, synchronously**, with the same access to the rng,
 the chunk, the player and the monster that core has, because a deep override

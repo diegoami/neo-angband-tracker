@@ -10,9 +10,14 @@ import { zipSync } from "fflate";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MFLAG,
+  ActionRegistry,
+  FEAT,
+  SQUARE,
   NOSCORE,
   OPTION_ENTRIES,
   composeModHooks,
+  gearGet,
+  OF,
   loc,
   GlyphTable,
   glyphTableSink,
@@ -27,7 +32,10 @@ import {
   squareMemorize,
   startGame,
   saveGame,
+  loadGame,
   ObjRegistry,
+  StoreBehaviourRegistry,
+  TV,
   Rng,
   bindConstants,
   objectPrep,
@@ -40,14 +48,18 @@ import {
   type GamePack,
   type GameState,
   type Monster,
+  type ObjectKind,
   type ModNet,
   type ModNetResponse,
   type StartedGame,
 } from "@rpgm-tools/neo-angband-core";
 import { API2_POLICY_KINDS, CapabilitySet, MOD_PERMISSION_TEXT, type Api2ModDefinition, type Api2Policies, type Api2PolicyRegistrations, type ModApi2 } from "@rpgm-tools/neo-angband-mod-sdk";
-import { api2Plugin, installApi2PolicyRegistrations, removeApi2PrefErrors, setApi2PolicyLoadOrder } from "../mod-api2-shim";
+import { api2Plugin, api2RandartSetSize, installApi2PolicyRegistrations, removeApi2PrefErrors, setApi2PolicyLoadOrder } from "../mod-api2-shim";
 import { createApi2Host } from "../mod-api2-host";
 import { modPluginContext } from "../mod-context";
+import { setModSettingSource } from "../mod-settings-values";
+import { birthStartOptions, decodeBirthContinuation, encodeBirthContinuation } from "../birth-continuation";
+import { loadGamePack } from "../pack";
 import { TRUTH_MAP, TRUTH_MONSTERS, resetModTiers, setModGrants } from "../mod-tier";
 import { recordTruthUse, setTruthSaveWriter } from "../mod-truth-consent";
 import { browserKeydown } from "../input-door";
@@ -70,11 +82,12 @@ import {
   type WorkerApiOptions,
 } from "./host";
 import { MOD_WORKER_PROTOCOL_VERSION, type HostToModWorker, type ModWorkerToHost, type WorkerJson } from "./protocol";
+import { helpLinesScreen, restateHelpView, screenBodyLines } from "../screen-view";
 import { setConsentBindings } from "../mod-consent-binding";
 import { createModProfiles } from "../profile-runtime";
 import { ProfileStore } from "../profiles";
 import { scopedStorage, type ScopedStorage } from "../profile-scope";
-import { buildCatalog, ModStore, MOD_STATE_STORAGE_KEY } from "../mod-store";
+import { buildCatalog, ModStore, MOD_STATE_STORAGE_KEY, readEnabledModIds } from "../mod-store";
 import { createModSaves, type SavesDoorDeps } from "../saves-facade";
 import type { CharMeta } from "../roster";
 import type { WorkerManagementHost } from "../mod-api2-host";
@@ -245,6 +258,35 @@ function wire(definition: Api2ModDefinition, deps: Partial<ModWorkerHostDeps> = 
   return { session, worker, health, problems, switchedOff };
 }
 
+it("passes only resolved declared settings to Worker policy factories after reload", async () => {
+  const declared = [{ id: "multiplier", title: "Multiplier", description: "Artifact count", min: 1, max: 3, step: 1, default: 1, requiresReload: true }];
+  let stored: Record<string, unknown> = { multiplier: 2, undeclared: 99 };
+  const source = { declared: () => declared, stored: () => stored };
+  const seen: unknown[] = [];
+  const definition: Api2ModDefinition = { api: API, policies: (context) => {
+    seen.push(context.settings);
+    expect(Object.isFrozen(context.settings)).toBe(true);
+    return {};
+  } };
+  try {
+    setModSettingSource(source);
+    await wire(definition).session.ready;
+    stored = { multiplier: 3, undeclared: 99 };
+    await wire(definition).session.ready;
+    setModSettingSource(source);
+    await wire(definition).session.ready;
+    stored = { multiplier: "2" };
+    setModSettingSource(source);
+    await wire(definition).session.ready;
+    stored = {};
+    setModSettingSource(source);
+    await wire(definition).session.ready;
+    expect(seen).toEqual([{ multiplier: 2 }, { multiplier: 2 }, { multiplier: 3 }, { multiplier: 1 }, { multiplier: 1 }]);
+  } finally {
+    setModSettingSource(null);
+  }
+});
+
 /** Wait until the Worker's start has run and handed back what it found. */
 async function started<T>(wired: Wired, found: () => T | undefined): Promise<T> {
   await wired.session.ready;
@@ -273,7 +315,7 @@ async function managementProbe(grants = ["profiles:manage", "session:control", "
   const manager = createModManagerService({ store, listCatalog: () => buildCatalog({ content: [], sandbox: [], trusted: [manifest, { ...manifest, id: "victim", name: "Victim", capabilities: ["engine:access"] }], enabled: store.getEnabled(), consents: store.getConsents(), refusals: store.getRefusals() }) });
   const profilesStore = new ProfileStore(storage);
   const reload = vi.fn();
-  const profiles = createModProfiles("probe", caps, { store: profilesStore, storage, pendingStorage: storage, installed: () => [manifest], hasController: () => true, reload, canSwitch: () => ({ ok: true }) });
+  const profiles = createModProfiles("probe", caps, { store: profilesStore, storage, pendingStorage: storage, installed: () => [manifest], enabledIn: (scoped) => readEnabledModIds({ discovered: ["probe"], storage: scoped, ignoreSafeLaunch: true }), hasController: () => true, reload, canSwitch: () => ({ ok: true }) });
   const foreignProfile = profilesStore.create("Another profile");
   const character: CharMeta = { id: "raw-a", name: "Alice", race: "Human", cls: "Mage", sex: "", level: 1, depth: 0, maxDepth: 0, turn: 0, alive: true, updatedAt: 1 };
   let roster = [character, { ...character, id: "raw-b", name: "Bob" }];
@@ -1274,7 +1316,60 @@ describe("asking a Worker mod", () => {
 });
 
 describe("a Worker mod's hooks", () => {
+  it("runs declared classic commands synchronously without a Worker command result", async () => {
+    const game = startGame(pack, { seed: SEED, depth: DEPTH });
+    const state = game.state;
+    const registry = new ActionRegistry();
+    const grants = ["registry:command"];
+    let result: unknown;
+    const run = vi.fn();
+    const wired = wire({ api: API, policies: () => ({ classicSearch: true }), start: async (api) => {
+      result = [await api.ui.commands.register("probe:search", "search", run, { turn: true, hostOperation: "classic-search" }),
+        await api.ui.commands.register("probe:toggle-search", "toggle search", run, { turn: true, hostOperation: "toggle-classic-search" })];
+    } }, { grants, api: hostApi({ game, grants, options: { commands: { registry } } }) });
+    expect(await started(wired, () => result)).toEqual([{ ok: true, value: null }, { ok: true, value: null }]);
+    state.modHooks = workerModHooks("probe")!;
+    state.chunk.sqinfoOn(state.actor.grid, SQUARE.SEEN);
+    state.actor.combat = { ...state.actor.combat, skills: state.actor.combat.skills.map((value, index) => index === SKILL.SEARCH ? 100 : value) };
+    const door = { x: state.actor.grid.x + 1, y: state.actor.grid.y };
+    state.chunk.setFeat(door, FEAT.SECRET);
+    const messages: string[] = [];
+    state.msg = (text) => messages.push(text);
+    expect(registry.get("probe:search")?.(state, { code: "probe:search" })).toBe(state.z.moveEnergy);
+    expect(state.chunk.feat(door)).toBe(FEAT.CLOSED);
+    expect(messages).toContain("You have found a secret door.");
+    const speed = state.actor.speed;
+    expect(registry.get("probe:toggle-search")?.(state, { code: "probe:toggle-search" })).toBe(0);
+    expect(state.actor.speed).toBe(speed - 10);
+    expect(run).not.toHaveBeenCalled();
+    expect(wired.worker.sent.some((message) => message.type === "ui.action")).toBe(false);
+    wired.session.teardown();
+    expect(registry.has("probe:search")).toBe(false);
+  });
+
+  it("restates a complete raw help paragraph with the same policy as an in-process mod", async () => {
+    const wired = wire({ api: API, policies: () => ({ helpText: [{ find: "old prose", replace: "new prose", where: { kind: "paragraph" } }] }) }, { grants: ["registry:ui-entry"] });
+    const view = helpLinesScreen("Help", [{ text: "old" }, { text: "prose" }], "Close");
+    const pending = workerModHooks("probe")!;
+    expect(screenBodyLines(restateHelpView(view, pending.helpText!))).toEqual(screenBodyLines(view));
+    await wired.session.ready;
+    const result = restateHelpView(view, pending.helpText!);
+    expect(screenBodyLines(result)[0]?.text).toBe("new prose");
+    const grants = CapabilitySet.fromManifest({ id: "help", name: "Help", version: "1.0.0", shape: "plugin", capabilities: ["registry:ui-entry"] });
+    const plugin = api2Plugin({ api: API, policies: () => ({ helpText: [{ find: "old prose", replace: "new prose", where: { kind: "paragraph" } }] }) }, () => ({ grants }));
+    const hooks = plugin.hooks!(modPluginContext("help", {}, undefined, {}, { capabilities: grants }))!;
+    expect(restateHelpView(view, hooks.helpText!)).toEqual(result);
+  });
   const tables: Api2Policies = {
+    loadRehydration: { objectKnowledge: true, noise: "restoreOrRebuild" },
+    experienceUpdates: "levelChangeOnly",
+    flagIntersectionResult: "removedBits",
+    trapAllocation: { kind: "trap-allocation", count: { depthDivisor: 3, min: 2, max: 10, divisor: 1 }, placement: "both" },
+    classicSearch: true,
+    statusTerrainFromMemory: true,
+    missileCritFromState: true,
+    forcedDescentStairs: true,
+    randartSetSize: { multiplier: 2 },
     prefErrors: { kind: "pref-errors", continueAfterError: true, reportLimit: 20 },
     startingOptions: { kind: "starting-options", values: { auto_more: true } },
     ignore: [{ tval: "light", kindNameContains: "Torch", ignore: true }],
@@ -1282,11 +1377,20 @@ describe("a Worker mod's hooks", () => {
     purgeInput: { kind: "purge-input", trigger: "F2", modifiers: [], freshOnly: true, escapeCount: 3 },
     walkBlockedByDiggable: { kind: "walk-blocked-by-diggable", attempt: "tunnel", energy: "move", step: false },
     messageText: [{ find: "a", replace: "b" }], screenText: [{ find: "a", replace: "b" }],
+    messagePauseAfter: ["You feel that"],
+    runEndLine: ["A quiet end."],
+    birthConfirmNote: "Review your birth choices.",
+    birthOptionAnnotations: [{ name: "birth_randarts", mark: "R" }], birthConfirmOptions: true,
+    helpText: [{ find: "old prose", replace: "new prose", where: { kind: "paragraph" } }],
     characterBackground: [{ find: "a", replace: "b" }], objectInfoText: [{ find: "a", replace: "b" }],
     effectIntro: [{ find: "a", replace: "b" }], historyAdd: [{ find: "a", replace: "b" }],
     historyDisplay: [{ find: "a", replace: "b" }], objectListOrder: ["dy"], saveNoiseScent: true,
-    shapeLearnObviousFlagsDirectly: true, storeDiscountRoll: { tiers: [{ oneIn: 1, percent: 20 }] },
+    shapeLearnObviousFlagsDirectly: true, cursedLightRadius: true, completeRestEffects: ["AMNESIA"],
+    storeDiscountRoll: { tiers: [{ oneIn: 1, percent: 20 }] },
+    storeAllocationExclude: [{ file: "object", key: "staff--attunement" }],
     tileMap: [{ monster: 2, like: 1 }], projectionRadiusClamp: true, levelRevisitTracking: true,
+    monsterArcheryFrequency: { greaterThan: 25 }, forceFromBlastCenter: true,
+    forgetUnlitImpassableTerrain: true, monsterLoreCompleteness: true, monsterOwnDropThefts: true,
     valueFloor: { kind: "valueFloor", tvals: [10, 11], appliesTo: "egoOrPositiveToA", comparison: "cheapestPlainSameTvalWithStrictlyGreaterAc", price: "objectValueReal" },
   };
 
@@ -1321,22 +1425,24 @@ describe("a Worker mod's hooks", () => {
       { grants: ["registry:store"], onHooks: (policies, _notify, found) => { hooks = Object.keys(policies); registrations = found; } });
     await wired.session.ready;
     expect(hooks).toEqual([]);
-    expect(Object.keys(registrations)).toEqual(["discountRoll"]);
+    expect(Object.keys(registrations)).toEqual(["discountRoll", "storeAllocationExclude"]);
   });
 
   it("applies its policy tables synchronously, answering neutrally until the Worker is ready", async () => {
     const pending = workerModHooks("probe");
     expect(pending?.messageText?.("You feel better.")).toBe("You feel better.");
+    expect(pending?.messagePauseAfter?.("You feel that")).toBe(false);
     const wired = wire({
       api: API,
-      policies: () => ({ messageText: [{ find: "You feel", replace: "You sense", match: "prefix" }] }),
+      policies: () => ({ messageText: [{ find: "You feel", replace: "You sense", match: "prefix" }], messagePauseAfter: ["You feel that"] }),
       hooks: () => ({ messageText: (text: string) => text.toUpperCase() }),
     }, { grants: ["registry:message"] });
     await wired.session.ready;
     /* The hook the game composed before the Worker loaded now reads the table, with no await. */
     expect(pending?.messageText?.("You feel better.")).toBe("You sense better.");
     const settled = workerModHooks("probe");
-    expect(Object.keys(settled ?? {})).toEqual(["messageText"]);
+    expect(Object.keys(settled ?? {}).sort()).toEqual(["messagePauseAfter", "messageText"]);
+    expect(pending?.messagePauseAfter?.("You feel that this place is special.")).toBe(true);
     expect(settled?.messageText?.("You feel worse.")).toBe("You sense worse.");
     expect(wired.problems.join("\n")).toMatch(/declares messageText as hook functions/u);
   });
@@ -1414,6 +1520,98 @@ describe("a Worker mod's hooks", () => {
     workerModHooks("probe")?.optionsChanged?.({ changed: ["a"] } as never);
     await vi.waitFor(() => expect(seen).toEqual([{ changed: ["a"] }]));
   });
+  it("forwards the complete birth-option highlight and answers the declared note", async () => {
+    const seen: unknown[] = [];
+    const wired = wire({ api: API,
+      hooks: () => ({ birthOptionHighlight: (option) => { expect(Object.isFrozen(option)).toBe(true); seen.push(option); } }),
+      policies: () => ({ birthConfirmNote: "Review your birth choices." }),
+    }, { grants: ["registry:ui-entry"] });
+    await wired.session.ready;
+    const option = { name: "birth_test", description: "A description longer than the editor's forty-five columns.", value: true, defaultValue: false };
+    workerModHooks("probe")?.birthOptionHighlight?.(option);
+    await vi.waitFor(() => expect(seen).toEqual([option]));
+    expect(workerModHooks("probe")?.birthConfirmNote?.({ name: "Fred", raceName: "Human", className: "Warrior", birthOptions: {} })).toBe("Review your birth choices.");
+  });
+  it.each([true, false])("uses the same birth annotations and review with consent %s in both runtimes", async (consent) => {
+    const policies: Api2Policies = {
+      birthOptionAnnotations: [{ name: "birth_randarts", mark: "R", hint: "Random artifacts." }], birthConfirmOptions: true,
+    };
+    const definition: Api2ModDefinition = { api: API, policies: () => policies };
+    const granted = consent ? ["registry:ui-entry"] : [];
+    const wired = wire(definition, { grants: granted });
+    await wired.session.ready;
+    const grants = CapabilitySet.fromManifest({ id: "birth", name: "Birth", version: "1.0.0", shape: "plugin", capabilities: granted });
+    const plugin = api2Plugin(definition, () => ({ grants }));
+    const native = plugin.hooks!(modPluginContext("birth", {}, undefined, {}, { capabilities: grants }));
+    for (const hooks of [workerModHooks("probe"), native]) {
+      const option = { name: "birth_randarts", description: "Random artifacts", value: true, defaultValue: false };
+      expect(hooks?.birthOptionAnnotation?.(option) ?? null).toEqual(consent ? policies.birthOptionAnnotations![0] : null);
+      expect(hooks?.birthConfirmOptions?.({ options: [option] }) ?? false).toBe(consent);
+    }
+  });
+  it.each([true, false])("uses the same store object selectors with consent %s in both runtimes", async (consent) => {
+    const policies: Api2Policies = { storeAllocationExclude: [{ file: "object", key: "staff--attunement" }, { file: "object", key: "rod--attunement" }] };
+    const definition: Api2ModDefinition = { api: API, policies: () => policies };
+    let registrations: Api2PolicyRegistrations = {};
+    const granted = consent ? ["registry:store"] : [];
+    const wired = wire(definition, { grants: granted, onHooks: (_hooks, _notify, found) => { registrations = found; } });
+    await wired.session.ready;
+    const grants = CapabilitySet.fromManifest({ id: "stock", name: "Stock", version: "1.0.0", shape: "plugin", capabilities: granted });
+    const plugin = api2Plugin(definition, () => ({ grants }));
+    plugin.hooks!(modPluginContext("stock", {}, undefined, {}, { capabilities: grants }));
+    const { api2PluginRegistrations } = await import("../mod-api2-shim");
+    for (const declaration of [registrations, api2PluginRegistrations(plugin, "stock", {}) ?? {}]) {
+      let active = true;
+      const stores = new StoreBehaviourRegistry();
+      installApi2PolicyRegistrations(declaration, { stores, tiles: null }, () => active);
+      const allowed = (tval: number, name: string) => stores.allocationFilterHandler()?.({ tval, name } as ObjectKind) ?? true;
+      expect(allowed(TV.STAFF, "Attunement")).toBe(!consent);
+      expect(allowed(TV.ROD, "Attunement")).toBe(!consent);
+      expect(allowed(TV.WAND, "Attunement")).toBe(true);
+      expect(allowed(TV.STAFF, "Other")).toBe(true);
+      active = false;
+      expect(allowed(TV.STAFF, "Attunement")).toBe(true);
+    }
+  });
+});
+
+it("applies the LIGHT_CURSE selector in both runtimes without exposing item truth", async () => {
+  const policies: Api2Policies = { cursedLightRadius: { marker: "LIGHT_CURSE" } };
+  const definition: Api2ModDefinition = { api: API, policies: (context) => {
+    expect(Object.keys(context).sort()).toEqual(["flags", "id", "settings"]);
+    return policies;
+  } };
+  const wired = wire(definition, { grants: ["registry:ui-entry"] });
+  await wired.session.ready;
+  const grants = CapabilitySet.fromManifest({ id: "light", name: "Light", version: "1.0.0", shape: "plugin", capabilities: ["registry:ui-entry"] });
+  const plugin = api2Plugin(definition, () => ({ grants }));
+  const pluginHooks = plugin.hooks!(modPluginContext("light", {}, undefined, {}, { capabilities: grants }))!;
+  for (const hooks of [workerModHooks("probe")!, pluginHooks]) {
+    for (const marked of [false, true]) {
+      const content = structuredClone(pack);
+      if (marked) for (const record of content.obj.object.records) {
+        if (record.type === "light") Object.assign(record, { "light-curse": true });
+      }
+      const { state } = startGame(content, { seed: SEED, depth: DEPTH });
+      const p = state.actor.player;
+      const lightSlot = p.body.slots.findIndex((slot) => slot.type === "LIGHT");
+      const torch = gearGet(state.gear, p.equipment[lightSlot]!)!;
+      const lit = state.actor.light;
+      expect(lit).toBeGreaterThan(0);
+      torch.flags.on(OF.STICKY);
+      torch.curses = [{ power: 4, timeout: 0 }];
+      state.modHooks = composeModHooks([hooks, { cursedLightRadius: () => false }])!;
+      state.updateBonuses!();
+      expect(state.actor.light).toBe(marked ? 0 : lit);
+      expect(state.knownPlayerState!.curLight).toBe(marked ? 0 : lit);
+      state.modHooks = composeModHooks([hooks, { cursedLightRadius: () => true }])!;
+      state.updateBonuses!();
+      expect(state.actor.light).toBe(0);
+      state.modHooks = {};
+      state.updateBonuses!();
+      expect(state.actor.light).toBe(lit);
+    }
+  }
 });
 
 describe("a host-owned walk declaration", () => {
@@ -1507,6 +1705,68 @@ describe("a host-owned walk declaration", () => {
   });
 });
 
+describe("randart size during composition", () => {
+  it.each(["process", "worker"])("reads stored settings at the first %s policy evaluation and generates the 4x birth set", async (runtime) => {
+    const source = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
+    const beforeBoot = source.slice(0, source.indexOf("const game = bootGame();"));
+    const setup = beforeBoot.match(/const modSettingDecls = loadEnabledModSettings\(\);[\s\S]*?\}, reportDisplayFault\);/u)?.[0] ?? "";
+    const values = new Map<string, string>();
+    const store = new ModStore({ getItem: (key) => values.get(key) ?? null, setItem: (key, value) => { values.set(key, value); }, removeItem: (key) => { values.delete(key); } });
+    store.setSettingValue("probe", "multiplier", 4);
+    store.setSettingValue("probe", "undeclared", 99);
+    const declarations = new Map([["probe", [{ id: "multiplier", title: "Multiplier", description: "Artifact count", min: 1, max: 4, step: 1, default: 1, requiresReload: true }]]]);
+    const seen: unknown[] = [];
+    const definition: Api2ModDefinition = { api: API, policies: (context) => {
+      seen.push(context.settings);
+      return { randartSetSize: { multiplier: Number(context.settings["multiplier"] ?? 1) } };
+    } };
+    const grants = CapabilitySet.fromManifest({ id: "probe", name: "Probe", version: "1.0.0", shape: "plugin", capabilities: ["registry:randart-size"] });
+    const plugin = api2Plugin(definition, () => ({ grants }));
+    setModSettingSource(null);
+    try {
+      new Function("loadEnabledModSettings", "setModSettingSource", "defaultModStore", "reportDisplayFault", "lookStore", setup)(
+        () => declarations, setModSettingSource, () => store, vi.fn(), { recordSetting: vi.fn() });
+      if (runtime === "process") plugin.hooks!(modPluginContext("probe", {}, undefined, {}, { capabilities: grants }));
+      else await wire(definition, { grants: ["registry:randart-size"] }).session.ready;
+      const size = api2RandartSetSize();
+      const options = { seed: 378, depth: 2, optionOverrides: { birth_randarts: true } };
+      const birthPack = loadGamePack();
+      const game = startGame(birthPack, { ...options, ...(size ? { randartSetSize: size } : {}) });
+      expect(game.booted.registries.objects.artifacts.filter(Boolean)).toHaveLength(543);
+      expect(seen).toEqual([{ multiplier: 4 }]);
+      expect(game.randartSetSize).toEqual({ multiplier: 4, modId: "probe" });
+      const continuation = decodeBirthContinuation(encodeBirthContinuation(378, new Rng(378).getState(), { ...size!, binding: "payload-378" }));
+      setModSettingSource(null);
+      const reloaded = startGame(birthPack, { ...options, ...birthStartOptions(9001, continuation, (id, binding) => id === "probe" && binding === "payload-378") });
+      expect(reloaded.booted.registries.objects.artifacts.filter(Boolean)).toHaveLength(543);
+      expect(reloaded.randartSetSize).toEqual(game.randartSetSize);
+    } finally {
+      plugin.uninstall!();
+      setModSettingSource(null);
+    }
+  });
+
+  it.each([["process", "probe"], ["probe", "process"]])("uses %s then %s order across runtimes and releases the stopped winner", async (first, second) => {
+    setApi2PolicyLoadOrder([first!, second!]);
+    const grants = CapabilitySet.fromManifest({ id: "process", name: "Process", version: "1.0.0", shape: "plugin", capabilities: ["registry:randart-size"] });
+    const plugin = api2Plugin({ api: API, policies: () => ({ randartSetSize: { multiplier: 0.5 } }) }, () => ({ grants }));
+    plugin.hooks!(modPluginContext("process", {}, undefined, {}, { capabilities: grants }));
+    const wired = wire({ api: API, policies: () => ({ randartSetSize: { multiplier: 2 } }) }, { grants: ["registry:randart-size"] });
+    try {
+      await wired.session.ready;
+      expect(api2RandartSetSize()).toEqual({ multiplier: second === "probe" ? 2 : 0.5, modId: second });
+      if (second === "probe") wired.session.teardown();
+      else plugin.uninstall!();
+      expect(api2RandartSetSize()).toEqual({ multiplier: first === "probe" ? 2 : 0.5, modId: first });
+    } finally {
+      plugin.uninstall!();
+      wired.session.teardown();
+      setApi2PolicyLoadOrder([]);
+    }
+    expect(api2RandartSetSize()).toBeUndefined();
+  });
+});
+
 describe("preference errors during composition", () => {
   afterEach(() => {
     setApi2PolicyLoadOrder([]);
@@ -1573,6 +1833,27 @@ describe("preference errors during composition", () => {
 });
 
 describe("a Worker mod's network access", () => {
+  it.each(["string", "array", "key", "wide"])("refuses an oversized %s before copying its values", async (shape) => {
+    const wired = wire({ api: API });
+    await wired.session.ready;
+    const read = vi.fn(() => 0);
+    let payload: unknown;
+    if (shape === "array") {
+      payload = new Array(0xffffffff);
+      Object.defineProperty(payload, "0", { enumerable: true, get: read });
+    } else if (shape === "key") {
+      payload = {};
+      Object.defineProperty(payload, "x".repeat(MAX_MESSAGE_BYTES), { enumerable: true, get: read });
+    } else {
+      payload = { value: shape === "string" ? "x".repeat(MAX_MESSAGE_BYTES) : Array.from({ length: 20000 }, () => false) };
+      Object.defineProperty(payload, "tail", { enumerable: true, get: read });
+    }
+    wired.worker.onmessage?.({ data: payload } as MessageEvent);
+    expect(read).not.toHaveBeenCalled();
+    expect(wired.problems.at(-1)).toMatch(/larger than 65536 bytes/u);
+    wired.session.teardown();
+  });
+
   it("rejects oversized proxy calls locally without posting them", async () => {
     let found: string | undefined;
     const wired = wire({ api: API, start: async (api) => {
@@ -1720,6 +2001,64 @@ it("keeps a Worker's arming decision separate from controller availability", asy
   const armed = wire(definition, { grants, controllerArmed: true, api: hostApi({ grants }) });
   await armed.session.ready;
   expect(armed.session.controllerArmed()).toBe(true);
+});
+
+it("reports character arming across a Ctrl-Z save reload to a Worker without engine access", async () => {
+  const grants = ["input:controller", "input:intent", "state:interaction.read"];
+  const capabilities = CapabilitySet.fromManifest({ id: "probe", name: "Probe", version: "1.0.0", shape: "plugin", capabilities: grants });
+  const game = startGame(pack, { seed: SEED, depth: DEPTH });
+  const seen: boolean[] = [];
+  const definition: Api2ModDefinition = { api: API, armed: (context) => {
+    expect(context.engine).toBeUndefined();
+    seen.push(context.armed);
+    return context.armed;
+  }, controller: () => undefined };
+  for (const armed of [false, true]) {
+    game.state.actor.player.noscore = NOSCORE.DEBUG | (armed ? NOSCORE.BORG : 0);
+    const restored = loadGame(pack, structuredClone(saveGame(game)));
+    const context = modPluginContext("probe", {}, restored.state, {}, { capabilities });
+    const wired = wire(definition, { grants, controllerArmed: context.controllerArmed === true, api: hostApi({ game: restored, grants }) });
+    await wired.session.ready;
+    expect(wired.session.controllerArmed()).toBe(armed);
+    let meta: boolean | undefined;
+    const startedWire = wire({ ...definition, start: (mod) => {
+      expect(mod.engine).toBeUndefined();
+      meta = mod.meta.controllerArmed;
+    } }, { grants, controllerArmed: context.controllerArmed === true, api: hostApi({ game: restored, grants }) });
+    expect(await started(startedWire, () => meta)).toBe(armed);
+  }
+  expect(seen).toEqual([false, false, true, true]);
+  const main = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
+  expect(main).toContain("controllerArmed: context.controllerArmed === true || reloadStorage.getItem(AUTOPLAYER_JUST_CONFIRMED_KEY) === autoplayerConfirmationKey(loaded.id),");
+});
+
+it("arms only the confirming Worker when the character save did not land", async () => {
+  const main = readFileSync(new URL("../main.ts", import.meta.url), "utf8");
+  const expression = main.match(/^\s*controllerArmed: (.+),$/mu)![1]!;
+  const grants = ["input:controller", "input:intent", "state:interaction.read"];
+  const game = startGame(pack, { seed: SEED, depth: DEPTH });
+  const saved = structuredClone(saveGame(game));
+  game.state.actor.player.noscore |= NOSCORE.BORG;
+  const restored = loadGame(pack, saved);
+  const context = modPluginContext("probe", {}, restored.state);
+  expect(context.controllerArmed).not.toBe(true);
+  const confirmationKey = "neo-angband-autoplayer-just-confirmed";
+  const values = new Map<string, string>();
+  const reloadStorage = { getItem: (key: string) => values.get(key) ?? null };
+  const seen: boolean[] = [];
+  for (const [confirmation, expected] of [["probe:binding", true], ["other:binding", false], ["probe:old-binding", false], [null, false]] as const) {
+    values.clear();
+    if (confirmation !== null) values.set(confirmationKey, confirmation);
+    const controllerArmed = new Function("context", "reloadStorage", "AUTOPLAYER_JUST_CONFIRMED_KEY", "autoplayerConfirmationKey", "loaded", `return ${expression};`)(
+      context, reloadStorage, confirmationKey, (id: string) => `${id}:binding`, { id: "probe" },
+    ) as boolean;
+    const wired = wire({ api: API, armed: ({ armed }) => { seen.push(armed); return armed; }, controller: () => undefined },
+      { grants, controllerArmed, api: hostApi({ game: restored, grants }) });
+    await wired.session.ready;
+    expect(wired.session.controllerArmed()).toBe(expected);
+    expect(values.get(confirmationKey) ?? null).toBe(confirmation);
+  }
+  expect(seen).toEqual([true, false, false, false]);
 });
 
 it("runs a declarative Worker title action through the host's row", async () => {

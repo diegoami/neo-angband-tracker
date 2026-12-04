@@ -25,6 +25,7 @@
  */
 
 import { decideAutoplayerKey } from "../autoplayer-keys";
+import { resolvedModSettings } from "../mod-settings-values";
 import { revokeWorkerGameplay, serveWorkerGameplayCall } from "../mod-api2-host";
 import { GAMEPLAY_WORKER_CALLS } from "./protocol";
 import { copyBridgeJson } from "../engine-bridge/values";
@@ -53,6 +54,7 @@ import {
   type ModApi2,
 } from "@rpgm-tools/neo-angband-mod-sdk";
 import { modHealth } from "../mod-health";
+import { failWorkerFrontendView } from "../frontend-runtime";
 import { modHolds } from "../mod-tier";
 import { consentBinding } from "../mod-consent-binding";
 import { modPanelsSuspended } from "../panel-runtime";
@@ -63,7 +65,7 @@ import { validWorkerBackupCall } from "./protocol";
 import { serveWorkerBackupCall, workerBackupAuthorization } from "../mod-api2-host";
 import { rememberWorkerBackupFile } from "../mod-api2-host";
 import { MAX_WORKER_BACKUP_FILE_BYTES } from "./protocol";
-import { cloneWorkerJson, payloadBytes, toWorkerJson } from "./clone";
+import { boundedPayloadBytes, cloneWorkerJson, payloadBytes, toWorkerJson } from "./clone";
 import {
   MOD_WORKER_PROTOCOL_VERSION,
   WORKER_CALLS,
@@ -94,7 +96,7 @@ export const HEARTBEAT_MS = 1000;
 /** How long a ping may go unanswered before the Worker is terminated. */
 export const STALL_MS = 5000;
 
-const NOTIFY_HOOKS: readonly string[] = ["optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"];
+const NOTIFY_HOOKS: readonly string[] = ["birthOptionHighlight", "optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"];
 
 export interface ModWorkerLike {
   postMessage(message: HostToModWorker): void;
@@ -262,7 +264,9 @@ export function startModWorker(worker: ModWorkerLike, deps: ModWorkerHostDeps): 
         /* The neutral answer is the caller's: this rejection. Every answer still
          * outstanding from this epoch is superseded with it. */
         supersede();
-        reject(new WorkerTimeoutError(`the mod did not answer ${site} within ${String(deadline)} ms`));
+        const error = new WorkerTimeoutError(`the mod did not answer ${site} within ${String(deadline)} ms`);
+        failWorkerFrontendView(deps.id, error);
+        reject(error);
       }, deadline);
       asks.set(askId, { epoch: askedIn, sent: now(), site, timeout, resolve, reject });
       post({ type: "ask", ...envelope(), askId, question });
@@ -344,12 +348,12 @@ export function startModWorker(worker: ModWorkerLike, deps: ModWorkerHostDeps): 
     receivedTimes.push(time);
     let bytes: number;
     try {
+      bytes = boundedPayloadBytes(raw, MAX_MESSAGE_BYTES);
       if (raw !== null && typeof raw === "object") {
         const method = Object.getOwnPropertyDescriptor(raw, "method");
         if (method && "value" in method && typeof method.value === "string" && Object.hasOwn(GAMEPLAY_WORKER_CALLS, method.value)) copyBridgeJson(raw);
       }
       cloneWorkerJson(raw);
-      bytes = payloadBytes(raw);
     } catch (err) {
       refuse(raw, `refused worker payload: ${messageOf(err)}`);
       return null;
@@ -599,9 +603,12 @@ export function startModWorker(worker: ModWorkerLike, deps: ModWorkerHostDeps): 
         return api2Refused("bad-call", "a UI action needs an id, label and callback id");
       }
       const run = (commandArgs?: { readonly dir?: number }): void => post({ type: "ui.action", ...envelope(), callbackId: callbackId as number, action: id, ...(commandArgs?.dir === undefined ? {} : { value: String(commandArgs.dir) }) });
-      const direction = typeof commandOptions === "object" && commandOptions !== null && (commandOptions as { direction?: unknown }).direction === true;
+      const command = typeof commandOptions === "object" && commandOptions !== null
+        ? commandOptions as { direction?: unknown; turn?: unknown; hostOperation?: unknown } : {};
+      const commandOpts = { direction: command.direction === true, turn: command.turn === true,
+        ...(command.hostOperation === undefined ? {} : { hostOperation: command.hostOperation as "classic-search" | "toggle-classic-search" }) };
       return method === "ui.commands.register"
-        ? host.ui.commands.register(id, label, run, direction ? { direction: true } : undefined)
+        ? host.ui.commands.register(id, label, run, commandOpts)
         : host.ui.gameMenu.register(id, label, run);
     }
     if (method.startsWith("backupFolder.")) {
@@ -818,6 +825,7 @@ export function startModWorker(worker: ModWorkerLike, deps: ModWorkerHostDeps): 
       tier: "public",
       controllerArmed: deps.controllerArmed === true,
       flags: { ...deps.flags },
+      settings: { ...resolvedModSettings(deps.id) },
       newCharacter: deps.newCharacter,
       granted: workerGrants,
       net: deps.net,

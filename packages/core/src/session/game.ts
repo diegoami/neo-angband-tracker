@@ -18,6 +18,8 @@
  * then prepare_next_level generation.
  */
 
+import { makeObjectInfoDeps } from "../game/object-inspect.js";
+import { objectCombatInfo } from "../obj/object-info.js";
 import { DDGRID, loc, locSum } from "../loc.js";
 import type { Loc } from "../loc.js";
 import { MessageLog } from "../msg.js";
@@ -112,6 +114,7 @@ import {
   becomeAware,
   caveIlluminateKnown,
   caveKnown,
+  updatePlayerObjectKnowledge,
   newKnownMap,
   noteSpots,
   monsterLightSources,
@@ -135,6 +138,7 @@ import {
   loreLearnFlagIfVisible,
   loreLearnSpellIfVisible,
   loreUpdate,
+  bindMonsterLoreCompleteness,
 } from "../mon/lore.js";
 import { monsterIsVisible } from "../mon/predicate.js";
 import {
@@ -266,6 +270,7 @@ import { objectValue as computeObjectValue } from "../obj/value.js";
 import type { GameObject, CurseTimedFoil } from "../obj/object.js";
 import { buildCurseTimedFoil } from "../obj/object.js";
 import { createDefaultRegistry, installMeleeSideEffects, search } from "../game/player-turn.js";
+import { makeNoise } from "../world/flow.js";
 import { noticeNewLevel } from "../game/notice.js";
 import { cmdDisableRepeatFloorItem } from "../game/repeat.js";
 import type { ActionRegistry } from "../game/player-turn.js";
@@ -273,6 +278,7 @@ import { buildTempBrandSlay, playerIncCheck } from "../player/timed.js";
 import { describeObject, knownDescOf, objectKnownView } from "../game/describe.js";
 import {
   knownBonusView,
+  knownCurseBonusView,
   objectFlagIsKnown,
   objectKnownShadow,
 } from "../obj/known-object.js";
@@ -303,7 +309,7 @@ import { OptionState } from "../player/options.js";
 import type { OptionName } from "../player/options.js";
 import { optionsInitDefaults } from "../player/options-file.js";
 import { host } from "../host/io.js";
-import { doRandart, RANDNAME_TOLKIEN } from "../obj/randart.js";
+import { clampRandartSizeMultiplier, doRandart, RANDNAME_TOLKIEN, type RandartSetSize } from "../obj/randart.js";
 import { makeActivationSummarizer } from "../obj/effects-info.js";
 import type { RawTimedRecord } from "../obj/effects-info.js";
 import type { ActivationSummarizer } from "../obj/randart-build.js";
@@ -428,6 +434,7 @@ export interface GamePack extends CorePack {
 
 /** Options for starting a new game. */
 export interface StartGameOptions extends BootLevelOptions {
+  randartSetSize?: RandartSetSize;
   /** Race name (case-insensitive). Default "Human". */
   raceName?: string;
   /** Class name (case-insensitive). Default "Warrior". */
@@ -572,6 +579,7 @@ export interface StartedGame {
    * when birth_randarts is off (no randart set was generated).
    */
   randartSeed: number;
+  randartSetSize?: RandartSetSize;
   /**
    * dungeon_change_level + prepare_next_level: generate a fresh level at
    * `depth` from the game's own RNG stream and repopulate the state in
@@ -724,6 +732,7 @@ function wireGame(
   pstate: PlayerState,
   seedFlavor: number,
 ): WiredGame {
+  bindMonsterLoreCompleteness(state.lore, () => state.modHooks?.monsterLoreCompleteness?.() ?? false);
   // Rolling message log (message.c file-statics; gap 12.8). Shared producer for
   // both new-game and load paths: startGame arrives with no log so this creates
   // it; loadGame already restored one via deserializeMessages, so preserve it
@@ -895,9 +904,14 @@ function wireGame(
   const liveBonusOptions = (update: boolean): CalcBonusesOptions => ({
     timedEffects: players.timed,
     curses: reg.objects.curses,
+    ...(!state.isDead && state.modHooks?.loadRehydration?.()
+      ? { knownCurse: (obj: Parameters<typeof knownCurseBonusView>[0]) => knownCurseBonusView(obj, state.actor.player) }
+      : {}),
     update,
     depth: state.chunk.depth,
     isDaytime: isDaytime(state.turn, state.z.dayLength),
+    cursedLightRadius: state.modHooks?.cursedLightRadius?.() ?? false,
+    searching: (state.classicSearching ?? false) && (state.modHooks?.classicSearch?.() ?? false),
   });
 
   const refreshDerived = (): void => {
@@ -965,6 +979,23 @@ function wireGame(
     }
   };
   state.updateBonuses = refreshDerived;
+
+  state.loadoutDamageFor = (equipment, derived) => {
+    const p = state.actor.player;
+    const weaponSlot = p.body.slots.findIndex((slot) => slot.type === "WEAPON");
+    const weapon = equipment[weaponSlot];
+    if (!weapon) return null;
+    const info = makeObjectInfoDeps(state, weapon, { constants: reg.constants, projections: [] }, true);
+    const bowSlot = p.body.slots.findIndex((slot) => slot.type === "BOW");
+    return objectCombatInfo(objectKnownShadow(weapon, p, state.runeEnv, knownDescOf(state, true)), {
+      ...info,
+      env: { ...info.env, slotObject: (slot) => equipment[slot] ?? null },
+      currentState: derived,
+      equipObjects: equipment,
+      bow: equipment[bowSlot] ?? null,
+      deriveState: () => derived,
+    })?.damage ?? null;
+  };
 
   /**
    * calc_bonuses for a loadout the player is NOT wearing (update=false, so the
@@ -1149,6 +1180,7 @@ function wireGame(
   // mexp * rlev / plev with the fractional carry.
   const expDeps: ExpDeps = {
     rng: state.rng,
+    experienceUpdates: () => state.modHooks?.experienceUpdates?.() ?? false,
     /* msgt(MSG_LEVEL, "Welcome to level %d.") (player.c L250). This sink was
      * missing, so every level-up was silent: the level and max HP simply
      * changed on the status line with no message at all. */
@@ -3061,6 +3093,7 @@ function makeChangeLevel(
       {
         daytime: isDaytime(state.turn, state.z.dayLength),
         birthLoseArts: state.options?.get("birth_lose_arts") ?? false,
+        forceDescend: state.options?.get("birth_force_descend") ?? false,
         questSpawns: questSpawnsForDepth(state, reg, depth),
         persist,
         ...(joinInfo ? { joinInfo } : {}),
@@ -3709,11 +3742,11 @@ export function startGame(pack: GamePack, opts: StartGameOptions = {}): StartedG
     resolveInitialStoreDiscounts = (): void => {
       if (resolved) return;
       resolved = true;
-      if (state.storeBehaviour?.discountRollHandler() === null) return;
+      if (state.storeBehaviour?.discountRollHandler() === null && state.storeBehaviour.allocationFilterHandler() === null) return;
       /* Re-run only town stock from the original pre-store RNG state. The main
        * stream keeps the state used to create the rest of this already-live
-       * game, while the recreated shelves now take the registered discount
-       * branch before storeCarry can merge their stacks. */
+       * game, while the recreated shelves take the registered allocation and
+       * discount rules before storeCarry can merge their stacks. */
       const townRng = new Rng(1);
       townRng.setState(townRngState);
       state.stores = createTownStores(
@@ -3731,6 +3764,8 @@ export function startGame(pack: GamePack, opts: StartGameOptions = {}): StartedG
   // randint0(0x10000000) on the main stream (player-birth.c:1285), then
   // seed_flavor immediately after (player-birth.c:1291).
   let randartSeed = 0;
+  const randartSetSize = options.get("birth_randarts") && opts.randartSetSize
+    ? { multiplier: clampRandartSizeMultiplier(opts.randartSetSize.multiplier), modId: opts.randartSetSize.modId } : undefined;
   if (options.get("birth_randarts")) {
     randartSeed = mainRng.randint0(0x10000000);
     swapRandartSet(
@@ -3738,6 +3773,7 @@ export function startGame(pack: GamePack, opts: StartGameOptions = {}): StartedG
       randartSeed,
       buildCurseTimedFoil(players.timed),
       buildActivationSummarizer(pack, reg),
+      randartSetSize?.multiplier,
     );
   }
   const seedFlavor = mainRng.randint0(0x10000000);
@@ -3768,6 +3804,7 @@ export function startGame(pack: GamePack, opts: StartGameOptions = {}): StartedG
     registries: reg,
     artifacts,
     noArtifacts,
+    generate: { ...opts.generate, forceDescend: options.get("birth_force_descend") },
   });
 
   // Resolve the worn objects by body slot; calc_bonuses reads them for the
@@ -4040,6 +4077,7 @@ export function startGame(pack: GamePack, opts: StartGameOptions = {}): StartedG
     mismatchedPacks: [],
     options,
     randartSeed,
+    ...(randartSetSize ? { randartSetSize } : {}),
     changeLevel,
     resolveInitialStoreDiscounts,
     announceArrival: arrivalAnnouncer(state, "new-game"),
@@ -4386,6 +4424,7 @@ function swapRandartSet(
   seed: number,
   timedFoil?: CurseTimedFoil,
   activationSummarize?: ActivationSummarizer,
+  sizeMultiplier?: number,
 ): void {
   /* Thread the RANDNAME_TOLKIEN corpus (names.json section 1, loaded into
    * CoreRegistries.nameSections at boot) so artifact_gen_name draws faithful
@@ -4403,9 +4442,7 @@ function swapRandartSet(
     reg.constants,
     seed, true,
     reg.nameSections.get(RANDNAME_TOLKIEN),
-    timedFoil || activationSummarize
-      ? { timedFoil, activationSummarize }
-      : undefined,
+    { timedFoil, activationSummarize, sizeMultiplier },
   );
   reg.objects.artifacts.length = 0;
   reg.objects.artifacts.push(...randarts);
@@ -4425,6 +4462,7 @@ export function saveGame(game: StartedGame): SavedGame {
   /* The mod-lifecycle blocks (P7.2): the manifest fingerprint always travels
    * with the save; the per-mod bags and any quarantined orphans ride along only
    * when non-empty, so a core-only save stays clean. */
+  if (game.randartSetSize) save.randartSetSize = { ...game.randartSetSize };
   save.manifest = game.manifest;
   save.modList = structuredClone(game.modList ?? { name: "", mods: [], resolvedOrder: [], orderPins: [], conflictOverrides: {}, ruleChoices: {} });
   if (Object.keys(game.mods).length > 0) save.mods = game.mods;
@@ -4514,6 +4552,9 @@ export function loadGame(
   // existed since save version 1 and no migration rewrites either; the check
   // further down fails loudly if that ever stops being true.
   const randartSeed = savedRandartSeed(saveDocument);
+  const savedSize = saveDocument.randartSetSize;
+  const randartSetSize = savedSize && typeof savedSize.modId === "string"
+    ? { multiplier: clampRandartSizeMultiplier(savedSize.multiplier), modId: savedSize.modId } : undefined;
   const wantRandarts = savedBirthRandarts(saveDocument) && randartSeed !== 0;
   if (wantRandarts) {
     swapRandartSet(
@@ -4521,6 +4562,7 @@ export function loadGame(
       randartSeed,
       buildCurseTimedFoil(players.timed),
       buildActivationSummarizer(pack, reg),
+      randartSetSize?.multiplier,
     );
   }
 
@@ -4965,6 +5007,19 @@ export function loadGame(
   /* Resuming in town: re-stock the shops (store stock is not persisted). */
   refreshTownStores(state, reg);
 
+  if (!state.isDead && state.modHooks?.loadRehydration?.()) {
+    updatePlayerObjectKnowledge(state);
+    if (save.chunk) state.updateBonuses?.();
+    const source = chunk.noiseSource;
+    if (save.chunk && save.chunk.noise === undefined && source
+      && (source.x !== 0 || source.y !== 0)
+      && Number.isInteger(source.x) && Number.isInteger(source.y)
+      && (source.increment === 1 || source.increment === 4)
+      && chunk.inBounds(source)) {
+      makeNoise(chunk, { grid: loc(source.x, source.y), covertTracks: source.increment === 4 });
+    }
+  }
+
   /* One level changer, shared with reincarnate - see the note at startGame's. */
   const changeLevel = makeChangeLevel(state, reg, wired.trapDeps, {
     inArena: !!save.arena,
@@ -4992,6 +5047,7 @@ export function loadGame(
       : {}),
     options,
     randartSeed,
+    ...(randartSetSize ? { randartSetSize } : {}),
     changeLevel,
     resolveInitialStoreDiscounts: (): void => {},
     announceArrival: arrivalAnnouncer(state, "load"),

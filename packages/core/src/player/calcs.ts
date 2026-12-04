@@ -53,7 +53,7 @@ import type {
 import type { Player } from "./player.js";
 import type { GameObject } from "../obj/object.js";
 import type { KnownBonusView } from "../obj/known-object.js";
-import type { Curse, ElementInfo } from "../obj/types.js";
+import type { Curse, CurseObject, ElementInfo } from "../obj/types.js";
 import {
   tvalCanHaveFlavor,
   tvalIsAmmo,
@@ -563,6 +563,8 @@ export function calcBlows(
 
 /** Options for calcBonuses covering upstream globals. */
 export interface CalcBonusesOptions {
+  /** Classic continuous searching trades ten speed for repeated searches. */
+  searching?: boolean;
   /**
    * character_dungeon (upstream global): true once the character is in play
    * on a generated level. Gates the PF_UNLIGHT / PF_EVIL element-info
@@ -633,6 +635,7 @@ export interface CalcBonusesOptions {
    * flavour knowledge; the session does this in refreshDerived.
    */
   knownOnly?: (obj: GameObject) => KnownBonusView;
+  knownCurse?: (obj: CurseObject) => KnownBonusView;
   /**
    * The hypothetical-blows stat-index shift (player-calcs.c:2077-2088), the
    * "Hack for hypothetical blows - NRM" upstream runs when update is false and
@@ -663,24 +666,17 @@ export interface CalcBonusesOptions {
    * early-out is dormant until the world clock lands (see calcLight).
    */
   isDaytime?: boolean;
+  /**
+   * 4.0.5 calc_torch (player-calcs.c) zeroed a light on OF_LIGHT_CURSE. This
+   * choice stays off unless a mod asks. When
+   * true, an item with an active curse (power above 0) or OF_STICKY
+   * contributes no radius. Stock sticky items carry the flag and no curse
+   * record. A LIGHT_CURSE selector checks content markers inside the host.
+   */
+  cursedLightRadius?: boolean | { readonly marker: "LIGHT_CURSE" };
 }
 
-/**
- * What a curse template's known twin contributes to the known_only pass:
- * nothing at all.
- *
- * This is measured from upstream rather than assumed. write_curse_kinds
- * (obj-init.c:174-195) gives every `curses[i].obj` a `known` twin from
- * object_new() and then writes only its kind, sval and the ASSESSED notice
- * bit - so its flags, el_info and to_a/to_h/to_d stay zero forever, and the
- * known_only gates at 1985/1997/2001/2004 all close on a curse. The
- * object_flags_known aware-kind union adds nothing either: the `<curse object>`
- * kind carries no object flags.
- *
- * So the curse's resists and combat bonuses are in p->state and absent from
- * p->known_state, which is exactly the point of the split - a curse you have
- * not identified is not a curse you can see the effects of.
- */
+/** The default keeps the 4.2.6 curse twin unknown until a caller opts in. */
 function curseUnknown(elemCount: number): KnownBonusView {
   return {
     flags: new FlagSet(OF_SIZE),
@@ -692,6 +688,21 @@ function curseUnknown(elemCount: number): KnownBonusView {
     toH: 0,
     toD: 0,
   };
+}
+
+/** An active curse, or the sticky flag stock items use in place of a curse record. */
+function cursedLightGivesNone(obj: GameObject, selector: CalcBonusesOptions["cursedLightRadius"], curses: CalcBonusesOptions["curses"]): boolean {
+  if (typeof selector === "object") {
+    if (obj.kind.lightCurse || obj.artifact?.lightCurse || obj.ego?.lightCurse) return true;
+    return obj.curses?.some((curse, index) => curse.power > 0 && curses?.[index]?.lightCurse === true) ?? false;
+  }
+  if (obj.flags.has(OF.STICKY)) return true;
+  const list = obj.curses;
+  if (!list) return false;
+  for (const curse of list) {
+    if ((curse?.power ?? 0) > 0) return true;
+  }
+  return false;
 }
 
 /**
@@ -766,6 +777,10 @@ function calcLight(
     if (tvalIsLight(obj.tval) && !obj.flags.has(OF.NO_FUEL) && obj.timeout === 0) {
       amt = 0;
     }
+
+    /* After the radius is otherwise settled. The object is the real one, not
+     * the known twin the known_only pass consults for runes. */
+    if (options.cursedLightRadius && cursedLightGivesNone(obj, options.cursedLightRadius, options.curses)) amt = 0;
 
     /* Alter cur_light if reasonable (1643). */
     state.curLight += amt;
@@ -1005,7 +1020,7 @@ export function calcBonuses(
     const curse = worn.curses;
     let obj: BonusSource | null = worn;
     /* The worn item's known twin on the first pass; from then on the curse
-       templates', which is CURSE_UNKNOWN - see the constant. */
+       templates', which stay unknown unless the caller supplies learned runes. */
     let known: KnownBonusView | null = options.knownOnly?.(worn) ?? null;
     let index = 0;
     while (obj) {
@@ -1021,7 +1036,9 @@ export function calcBonuses(
         while (index < curseTable.length) {
           if (curse[index]?.power) {
             const template = curseTable[index]?.obj;
-            known = options.knownOnly ? curseUnknown(elemCount) : null;
+            known = options.knownOnly
+              ? (template && options.knownCurse ? options.knownCurse(template) : curseUnknown(elemCount))
+              : null;
             obj = template
               ? {
                   flags: template.flags,
@@ -1316,6 +1333,7 @@ export function calcBonuses(
     state.speed -=
       Math.trunc((j - Math.trunc(limit / 2)) / Math.trunc(limit / 10));
   }
+  if (options.searching) state.speed -= 10;
   if (state.speed < 0) state.speed = 0;
   if (state.speed > 199) state.speed = 199;
 

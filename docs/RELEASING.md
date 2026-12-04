@@ -33,7 +33,7 @@ never be reused even inside that window.
 So the push is automated off a git tag, and nothing else does it:
 
 ```bash
-git tag v1.23.0-beta.4 && git push origin master v1.23.0-beta.4
+git tag v1.23.0-beta.5 && git push origin master v1.23.0-beta.5
 ```
 
 > ### `git push origin master` is NOT how this repository publishes
@@ -112,7 +112,7 @@ A release is a tag on the public tip, and it is a separate step from publishing:
 ```bash
 node tools/publish.mjs --push
 git fetch origin
-git tag v1.23.0-beta.4 origin/master && git push origin v1.23.0-beta.4
+git tag v1.23.0-beta.5 origin/master && git push origin v1.23.0-beta.5
 ```
 
 Tag `origin/master` after the push rather than a local commit: the local commit
@@ -267,7 +267,7 @@ Push the one tag you just made, by name, and only the tag, since
 `master` is published by `tools/publish.mjs` and not by this branch:
 
 ```bash
-git push origin v1.23.0-beta.4
+git push origin v1.23.0-beta.5
 ```
 
 This repository's history **descends from Angband's own**, so every upstream tag
@@ -541,8 +541,17 @@ The one to keep in mind when you touch either half:
   again for exactly this reason, and ENTER on a failed check asks a third time.
 - **403 and 429 are the rate limit,** not a permissions problem. The game ships
   no credential on purpose, so it gets the unauthenticated sixty-an-hour budget
-  shared with everything else on that address. The screen says so in those words,
-  because "403" reads as something the player did wrong.
+  shared with everything else on that address. The screen says "Could not check
+  for updates right now." and how long to wait, because "403" reads as something
+  the player did wrong.
+- **The check and the Mods screen share one cache** (`github-cache.ts`). An
+  answer is reused for ten minutes without a request, then revalidated with
+  `If-None-Match`. For a caller without credentials GitHub counts a 304 like any
+  other request, so the ten minutes are what save the budget. After a refusal,
+  `Retry-After` or `X-RateLimit-Reset` is stored and no request goes out before
+  it, in that launch or the next. The check never answers from an old list while
+  it waits, so a wait is never reported as "up to date". Asking again from the
+  update screen inside the ten minutes reads the stored answer and sends nothing.
 - **The title screen no longer waits for it.** The first `api.github.com` request
   a fresh process makes measured **6.1s** on the shipped Windows build; every
   later one in the same process took 2-5ms. The title used to await the answer

@@ -43,7 +43,7 @@ import {
   type LightSource,
   type ViewerState,
 } from "../world/view.js";
-import { getLore, loreCountU16 } from "../mon/lore.js";
+import { getLore, loreCountU16, loreUpdate } from "../mon/lore.js";
 import {
   monsterIsCamouflaged,
   monsterIsEspDetectable,
@@ -185,6 +185,8 @@ export interface KnownMap {
   /** Remembered feat per grid; -1 = unknown. May be stale, as upstream. */
   feat: Int16Array;
   glow?: Uint8Array;
+  /** Written only while the square is seen, so a later change to the live vault flag stays out of memory. */
+  vault?: Uint8Array;
   /**
    * The remembered floor PILE per grid index (y * width + x), in the order
    * upstream's `square_object(player->cave, grid)` list walks: oldest memory
@@ -228,6 +230,8 @@ export function squareMemorize(state: GameState, grid: Loc): void {
   if (squareIsSeen(state.chunk, grid)) {
     const glow = (state.known.glow ??= new Uint8Array(state.known.width * state.known.height));
     glow[gi(state, grid)] = state.chunk.sqinfoHas(grid, SQUARE.GLOW) ? 1 : 0;
+    const vault = (state.known.vault ??= new Uint8Array(state.known.width * state.known.height));
+    vault[gi(state, grid)] = state.chunk.sqinfoHas(grid, SQUARE.VAULT) ? 1 : 0;
   }
 }
 
@@ -797,13 +801,10 @@ function gearPackLabel(state: GameState, handle: number): string {
  * (L1168-1175), and a first reveal of a name/ego prints "You have %s (%c)." /
  * "On the ground: %s." (L1184-1198, KN-04).
  *
- * Scope vs upstream: flavour awareness is per-KIND and global to the game (the
- * shared FlavorKnowledge), so making a kind aware from a carried jewel already
- * covers every store / curse-template instance of that kind - the port need only
- * sweep the player's gear and the floor, not the store/curse lists C also walks
- * purely to rewrite their per-object display twins. Called at the live rune-learn
- * sites (wield, being hit, identify), exactly where C's player_learn_rune
- * tail-calls it (L1373).
+ * Display twins are synthesised from learned runes on demand. Under load
+ * rehydration, stock also needs its flavour-awareness side effects; curse
+ * templates use the learned-rune view supplied to the bonus calculation.
+ * The default sweep retains its floor and carried-object scope.
  */
 export function updatePlayerObjectKnowledge(state: GameState): void {
   const flavor = state.flavorKnown;
@@ -884,6 +885,12 @@ export function updatePlayerObjectKnowledge(state: GameState): void {
     if (!obj) continue;
     const label = gearPackLabel(state, handle);
     know(obj, (name) => state.msg?.(`You have ${name} (${label}).`));
+  }
+
+  if (!state.isDead && state.modHooks?.loadRehydration?.()) {
+    for (const store of state.stores ?? []) {
+      for (const obj of store.stock) know(obj, () => {});
+    }
   }
 
   /* autoinscribe_ground + autoinscribe_pack (obj-knowledge.c:1245-1247): the
@@ -1084,6 +1091,7 @@ function updateMonFlags(
       /* square_light_spot / PR_HEALTH / PR_MONLIST are presentation (#25). */
       /* Count "fresh" sightings (capped at SHRT_MAX). */
       loreCountU16(lore, "sights");
+      if (lore.sights === 1 && state.modHooks?.monsterLoreCompleteness?.()) loreUpdate(mon.race, lore);
     }
   } else if (monsterIsVisible(mon)) {
     /* Not visible but was previously seen - treat mimics differently
@@ -1397,10 +1405,12 @@ export function noteSpots(state: GameState): void {
   /*
    * Blind forget of the current non-passable remembered square
    * (cave-view.c:894-897): when blind and the player grid is known as
-   * impassable in map memory, forget it. Lives here (not pure view.ts)
+   * impassable in map memory, forget it. The optional unlit rule uses the same
+   * light and UNLIGHT facts as updateView (1d2ad35a2, fc29847fd). Lives here
    * because it mutates KnownMap; called immediately after every updateView.
    */
-  if ((state.actor.player.timed[TMD.BLIND] ?? 0) > 0) {
+  if ((state.actor.player.timed[TMD.BLIND] ?? 0) > 0 ||
+      (state.modHooks?.forgetUnlitImpassableTerrain?.() && state.actor.light <= 0 && !state.actor.unlight)) {
     const pgrid = state.actor.grid;
     if (squareIsKnown(state, pgrid)) {
       const feat = knownFeat(state, pgrid);

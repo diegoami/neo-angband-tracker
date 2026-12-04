@@ -37,6 +37,10 @@ import {
 } from "@rpgm-tools/neo-angband-mod-sdk";
 import {
   API1_CONTEXT_MAP,
+  api2RandartSetSize,
+  removeApi2RandartSetSize,
+  contributeApi2RandartSetSize,
+  setApi2PolicyLoadOrder,
   api2Plugin,
   api2PluginRegistrations,
   api2PolicyModHooks,
@@ -48,9 +52,32 @@ import {
   mergePolicies,
 } from "./mod-api2-shim";
 import { modPluginContext } from "./mod-context";
+import { setModSettingSource } from "./mod-settings-values";
 import { defineModPlugin, validateModPlugin, type ModPlugin } from "./mod-plugin";
 
 afterEach(() => resetTvalRegistry());
+
+describe("randart size contributions", () => {
+  it("selects the last active declaration in configured order and restores the prior one", () => {
+    setApi2PolicyLoadOrder(["size-a", "size-b"]);
+    let active = true;
+    const releaseB = contributeApi2RandartSetSize("size-b", { randartSetSize: { multiplier: 3 } }, () => active);
+    const releaseA = contributeApi2RandartSetSize("size-a", { randartSetSize: { multiplier: 0.5 } });
+    try {
+      expect(api2RandartSetSize()).toEqual({ multiplier: 3, modId: "size-b" });
+      setApi2PolicyLoadOrder(["size-b", "size-a"]);
+      expect(api2RandartSetSize()).toEqual({ multiplier: 0.5, modId: "size-a" });
+      setApi2PolicyLoadOrder(["size-a", "size-b"]);
+      active = false;
+      expect(api2RandartSetSize()).toEqual({ multiplier: 0.5, modId: "size-a" });
+      active = true;
+      removeApi2RandartSetSize("size-b");
+      expect(api2RandartSetSize()).toEqual({ multiplier: 0.5, modId: "size-a" });
+      releaseA();
+      expect(api2RandartSetSize()).toBeUndefined();
+    } finally { releaseA(); releaseB(); setApi2PolicyLoadOrder([]); }
+  });
+});
 
 function loadJson<T>(name: string): T {
   return JSON.parse(readFileSync(new URL(`../../content/pack/${name}.json`, import.meta.url), "utf8")) as T;
@@ -77,6 +104,27 @@ function capabilities(id: string, granted: string[]): CapabilitySet {
     id, name: id, version: "1.0.0", shape: "plugin", facets: ["plugin"], modApi: 1, capabilities: granted,
   });
 }
+
+describe("FORCE centre policy", () => {
+  it("reads active state on every call", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ forceFromBlastCenter: true }, () => active);
+    expect(hooks.forceFromBlastCenter?.()).toBe(true);
+    active = false;
+    expect(hooks.forceFromBlastCenter?.()).toBe(false);
+  });
+});
+
+describe("monster archery policy", () => {
+  it("declines while disabled and uses a strict lower bound while active", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ monsterArcheryFrequency: { greaterThan: 25 } }, () => active);
+    expect(hooks.monsterArcheryFrequency?.(25)).toBe(false);
+    expect(hooks.monsterArcheryFrequency?.(26)).toBe(true);
+    active = false;
+    expect(hooks.monsterArcheryFrequency?.(26)).toBeNull();
+  });
+});
 
 describe("starting-options policy", () => {
   it("applies through OptionState setters on a new character and skips birth options", () => {
@@ -194,6 +242,52 @@ describe("engine tiles", () => {
     refuse({ player: "x" }, /player is not a function/u);
     refuse({ filler }, /repeats the one its tileMap table installs/u,
       { policies: () => ({ tileMap: [{ monster: 5, like: 1 }] }) });
+  });
+});
+
+describe("trap allocation policy", () => {
+  it("releases classic search when its mod stops", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ classicSearch: true }, () => active);
+    expect(hooks.classicSearch?.()).toBe(true);
+    active = false;
+    expect(hooks.classicSearch?.()).toBe(false);
+    expect(api2PolicyModHooks({}, () => true).classicSearch).toBeUndefined();
+  });
+  it("releases the terrain memory policy when its mod stops", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ statusTerrainFromMemory: true }, () => active);
+    expect(hooks.statusTerrainFromMemory?.()).toBe(true);
+    active = false;
+    expect(hooks.statusTerrainFromMemory?.()).toBe(false);
+    expect(api2PolicyModHooks({}, () => true).statusTerrainFromMemory).toBeUndefined();
+  });
+  it("releases the missile critical state policy when its mod stops", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ missileCritFromState: true }, () => active);
+    expect(hooks.missileCritFromState?.()).toBe(true);
+    active = false;
+    expect(hooks.missileCritFromState?.()).toBe(false);
+    expect(api2PolicyModHooks({}, () => true).missileCritFromState).toBeUndefined();
+  });
+  it("installs forced descent stairs only while the declaration is active", () => {
+    let active = true;
+    const hooks = api2PolicyModHooks({ forcedDescentStairs: true }, () => active);
+    expect(hooks.forcedDescentStairs?.()).toBe(true);
+    active = false;
+    expect(hooks.forcedDescentStairs?.()).toBe(false);
+    expect(api2PolicyModHooks({}, () => true).forcedDescentStairs).toBeUndefined();
+  });
+
+  it("installs the declared table and restores the default after the mod stops", () => {
+    const faithful = { kind: "trap-allocation" as const, count: { depthDivisor: 3, min: 2, max: 10, divisor: 5 }, placement: "corridors" as const };
+    const classic = { ...faithful, count: { ...faithful.count, divisor: 1 }, placement: "both" as const };
+    let active = true;
+    const hooks = api2PolicyModHooks({ trapAllocation: classic }, () => active);
+    expect(hooks.trapAllocation?.(faithful)).toEqual(classic);
+    active = false;
+    expect(hooks.trapAllocation?.(faithful)).toBe(faithful);
+    expect(api2PolicyModHooks({}, () => true).trapAllocation).toBeUndefined();
   });
 });
 
@@ -361,6 +455,35 @@ describe("an API 1 plugin", () => {
 });
 
 describe("an API 2 definition through the shim", () => {
+  it("passes only resolved declared settings to policy factories after reload", () => {
+    const declared = [{ id: "multiplier", title: "Multiplier", description: "Artifact count", min: 1, max: 3, step: 1, default: 1, requiresReload: true }];
+    let stored: Record<string, unknown> = { multiplier: 2, undeclared: 99 };
+    const source = { declared: () => declared, stored: () => stored };
+    const seen: unknown[] = [];
+    const plugin = api2Plugin({ api: "^2.0.0", policies: (context) => {
+      seen.push(context.settings);
+      expect(Object.isFrozen(context.settings)).toBe(true);
+      return {};
+    } }, () => ({ grants: capabilities("modern", []) }));
+    try {
+      setModSettingSource(source);
+      load("modern", plugin);
+      stored = { multiplier: 3, undeclared: 99 };
+      load("modern", plugin);
+      setModSettingSource(source);
+      load("modern", plugin);
+      stored = { multiplier: "2" };
+      setModSettingSource(source);
+      load("modern", plugin);
+      stored = {};
+      setModSettingSource(source);
+      load("modern", plugin);
+      expect(seen).toEqual([{ multiplier: 2 }, { multiplier: 2 }, { multiplier: 3 }, { multiplier: 1 }, { multiplier: 1 }]);
+    } finally {
+      setModSettingSource(null);
+    }
+  });
+
   it("offers a birth presenter each creation and lets it decline other characters", () => {
     let take = true;
     const definition = defineApi2Mod({ api: "^2.0.0", birth: (mod) => {
@@ -397,6 +520,16 @@ describe("an API 2 definition through the shim", () => {
     const publicPlugin = api2Plugin(definition, () => ({ grants: caps, tier: "public", firstParty: { presentation: true } }));
     expect(publicPlugin.menu).toBeUndefined();
   });
+  it("registers an API 2 first-party front end through the named-view seam", () => {
+    const sink = { present() {}, suspend() {} };
+    const definition = defineApi2Mod({ api: "^2.0.0", presentation: { frontend: () => sink } });
+    expect(checkApi2Definition(definition)).toBeNull();
+    const caps = capabilities("modern", ["display:replace"]);
+    const ctx = modPluginContext("modern", {}, undefined, {}, { capabilities: caps });
+    const plugin = api2Plugin(definition, () => ({ grants: caps, tier: "first-party", firstParty: { presentation: true } }));
+    expect(plugin.frontend?.(ctx)).toBe(sink);
+    expect(api2Plugin(definition, () => ({ grants: caps, tier: "public" })).frontend).toBeUndefined();
+  });
   it("passes the API 1 validator, hooks through core's fold and starts with the API 2 domains", async () => {
     let started: ModApi2 | undefined;
     const definition = defineApi2Mod({
@@ -411,7 +544,7 @@ describe("an API 2 definition through the shim", () => {
     const { hooks } = load("modern", plugin);
     expect(hooks?.messageText?.("hello")).toBe("hello!");
     expect(started?.meta.id).toBe("modern");
-    expect(started?.meta.api).toBe("2.1.0");
+    expect(started?.meta.api).toBe("2.7.0");
     expect(started?.hooks.active).toEqual(["messageText"]);
     expect(started?.hooks.available).toEqual(API2_HOOK_NAMES);
     expect(started?.manage).toBeUndefined();
@@ -542,6 +675,15 @@ describe("policy tables that install registrations", () => {
   });
 
   const tables: Api2Policies = {
+    loadRehydration: { objectKnowledge: true, noise: "restoreOrRebuild" },
+    experienceUpdates: "levelChangeOnly",
+    flagIntersectionResult: "removedBits",
+    classicSearch: true,
+    statusTerrainFromMemory: true,
+    missileCritFromState: true,
+    forcedDescentStairs: true,
+    trapAllocation: { kind: "trap-allocation", count: { depthDivisor: 3, min: 2, max: 10, divisor: 1 }, placement: "both" },
+    randartSetSize: { multiplier: 2 },
     prefErrors: { kind: "pref-errors", continueAfterError: true, reportLimit: 20 },
     startingOptions: { kind: "starting-options", values: { auto_more: true } },
     ignore: [{ tval: "light", kindNameContains: "Torch", ignore: true }],
@@ -549,11 +691,19 @@ describe("policy tables that install registrations", () => {
     purgeInput: { kind: "purge-input", trigger: "F2", modifiers: [], freshOnly: true, escapeCount: 3 },
     walkBlockedByDiggable: { kind: "walk-blocked-by-diggable", attempt: "tunnel", energy: "move", step: false },
     messageText: [{ find: "a", replace: "b" }], screenText: [{ find: "a", replace: "b" }],
+    messagePauseAfter: ["You feel that"],
+    runEndLine: ["A quiet end."],
+    birthConfirmNote: "Review your birth choices.",
+    birthOptionAnnotations: [{ name: "birth_randarts", mark: "R" }], birthConfirmOptions: true,
+    helpText: [{ find: "old prose", replace: "new prose", where: { kind: "paragraph" } }],
     characterBackground: [{ find: "a", replace: "b" }], objectInfoText: [{ find: "a", replace: "b" }],
     effectIntro: [{ find: "a", replace: "b" }], historyAdd: [{ find: "a", replace: "b" }],
     historyDisplay: [{ find: "a", replace: "b" }], objectListOrder: ["dy"], saveNoiseScent: true,
-    shapeLearnObviousFlagsDirectly: true, storeDiscountRoll: { tiers: [{ oneIn: 1, percent: 20 }] },
+    shapeLearnObviousFlagsDirectly: true, cursedLightRadius: true, completeRestEffects: ["AMNESIA"],
+    storeDiscountRoll: { tiers: [{ oneIn: 1, percent: 20 }] },
+    storeAllocationExclude: [{ file: "object", key: "staff--attunement" }],
     tileMap: [{ monster: 2, like: 1 }], projectionRadiusClamp: true, levelRevisitTracking: true,
+    monsterArcheryFrequency: { greaterThan: 25 }, forceFromBlastCenter: true, forgetUnlitImpassableTerrain: true, monsterLoreCompleteness: true, monsterOwnDropThefts: true,
     valueFloor: { kind: "valueFloor", tvals: [10, 11], appliesTo: "egoOrPositiveToA", comparison: "cheapestPlainSameTvalWithStrictlyGreaterAc", price: "objectValueReal" },
   };
 
@@ -569,7 +719,7 @@ describe("policy tables that install registrations", () => {
       () => ({ grants: capabilities("tables", [capability]) }));
     const hooks = load("tables", plugin).hooks;
     const registrations = api2PluginRegistrations(plugin, "tables", { loud: true });
-    const policyHook: Partial<Record<string, string>> = { walkBlockedByDiggable: "walkBlockedByDiggable", startingOptions: "newCharacter", projectionRadiusClamp: "projectionRadius", levelRevisitTracking: "levelRevisited" };
+    const policyHook: Partial<Record<string, string>> = { statusTerrainFromMemory: "statusTerrainFromMemory", loadRehydration: "loadRehydration", experienceUpdates: "experienceUpdates", flagIntersectionResult: "flagIntersectionResult", classicSearch: "classicSearch", missileCritFromState: "missileCritFromState", forcedDescentStairs: "forcedDescentStairs", trapAllocation: "trapAllocation", monsterOwnDropThefts: "monsterOwnDropThefts", monsterLoreCompleteness: "monsterLoreCompleteness", forgetUnlitImpassableTerrain: "forgetUnlitImpassableTerrain", forceFromBlastCenter: "forceFromBlastCenter", monsterArcheryFrequency: "monsterArcheryFrequency", walkBlockedByDiggable: "walkBlockedByDiggable", startingOptions: "newCharacter", projectionRadiusClamp: "projectionRadius", levelRevisitTracking: "levelRevisited" };
     expect(Object.keys(hooks ?? {})).toEqual("hook" in target ? [target.hook] : policyHook[name] ? [policyHook[name]] : []);
     expect(Object.keys(registrations ?? {})).toEqual("registration" in target ? [target.registration] : []);
     plugin.uninstall?.();
@@ -579,7 +729,7 @@ describe("policy tables that install registrations", () => {
     const plugin = api2Plugin({ api: "^2.0.0", policies: () => tables },
       () => ({ grants: capabilities("tables", ["registry:store"]) }));
     expect(Object.keys(load("tables", plugin).hooks ?? {})).toEqual([]);
-    expect(Object.keys(api2PluginRegistrations(plugin, "tables", { loud: true }) ?? {})).toEqual(["discountRoll"]);
+    expect(Object.keys(api2PluginRegistrations(plugin, "tables", { loud: true }) ?? {})).toEqual(["discountRoll", "storeAllocationExclude"]);
   });
 
   const definition = defineApi2Mod({
@@ -608,6 +758,22 @@ describe("policy tables that install registrations", () => {
     const expected = Array.from({ length: 20 }, () => (twin.oneIn(2) ? 30 : twin.oneIn(3) ? 60 : 0));
     const handler = stores.discountRollHandler();
     expect(Array.from({ length: 20 }, () => handler?.({ rng, cost: 100 }))).toEqual(expected);
+  });
+  it("combines store exclusions and releases each inactive contribution", () => {
+    const stores = new StoreBehaviourRegistry();
+    let first = true;
+    let second = true;
+    installApi2PolicyRegistrations({ storeAllocationExclude: [{ file: "object", key: "staff--attunement" }] }, { stores, tiles: null }, () => first);
+    installApi2PolicyRegistrations({ storeAllocationExclude: [{ file: "object", key: "rod--attunement" }] }, { stores, tiles: null }, () => second);
+    const staff = { name: "Attunement", tval: TV.STAFF } as Parameters<NonNullable<ReturnType<StoreBehaviourRegistry["allocationFilterHandler"]>>>[0];
+    const rod = { ...staff, tval: TV.ROD };
+    expect(stores.allocationFilterHandler()!(staff)).toBe(false);
+    expect(stores.allocationFilterHandler()!(rod)).toBe(false);
+    first = false;
+    expect(stores.allocationFilterHandler()!(staff)).toBe(true);
+    expect(stores.allocationFilterHandler()!(rod)).toBe(false);
+    second = false;
+    expect(stores.allocationFilterHandler()!(rod)).toBe(true);
   });
 
   it("answers as if nothing were installed once the mod is no longer active", () => {
@@ -742,4 +908,14 @@ describe("policy tables that install registrations", () => {
     expect(stores.discountRollHandler()?.({ rng, cost: 100 })).toBe(0);
     expect(rng.getState()).toEqual(before);
   });
+});
+
+
+it("flagIntersectionResult follows the active policy without sharing a flag context", () => {
+  let active = true;
+  const hooks = api2PolicyModHooks({ flagIntersectionResult: "removedBits" }, () => active);
+  expect(hooks.flagIntersectionResult?.()).toBe(true);
+  active = false;
+  expect(hooks.flagIntersectionResult?.()).toBe(false);
+  expect(api2PolicyModHooks({}, () => true).flagIntersectionResult).toBeUndefined();
 });

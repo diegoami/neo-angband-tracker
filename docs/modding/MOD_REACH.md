@@ -12,7 +12,7 @@ The target is a game built for modding throughout: a mod can override code, reso
 
 | | measured |
 | --- | --- |
-| `ModHooks` behaviour hooks | **22** (`MOD_HOOK_FOLDS` in `packages/core/src/mod/hooks.ts`) |
+| `ModHooks` behaviour hooks | **44** (`MOD_HOOK_FOLDS` in `packages/core/src/mod/hooks.ts`) |
 | Switches of >= 8 cases in the tree, counted by a script | **34** (`tools/switch-census.json`, re-derived 2026-08-09 after gap 16; was 47 that morning and 50 before the three glyph decoders became one registry) |
 | ...still `CANDIDATE`, a dispatch point a mod cannot reach | **0** (was 18 on the morning of 2026-08-09). See the caution below: zero candidates is the end of what this TOOL can see, not the end of closed dispatch |
 | ...of those, a mod's CODE can add to or override | **all of them** (`profile`, `blow`, `store` 2026-08-08; `projection`, `glyph`, `effect-info`, `randart`, `tval`, `rune` 2026-08-09) |
@@ -46,7 +46,7 @@ Game behaviour living in `switch` statements with nothing to register into is no
 
 ## (a) Code
 
-### The 22 behaviour hooks, and what each can change
+### The 44 behaviour hooks, and what each can change
 
 `ModHooks` (`packages/core/src/mod/hooks.ts`, the `ModHooks` interface) is a typed interface of optional functions on `GameState.modHooks` (`packages/core/src/game/context.ts`). See `MOD_SEAMS.md` for the fold rules. Call sites below are named by file and by the symbol that reads the hook rather than by line number, since a line number in a document has no test behind it and goes stale with the next commit.
 
@@ -54,6 +54,19 @@ Game behaviour living in `switch` statements with nothing to register into is no
 | --- | --- | --- | --- |
 | `walkBlockedByDiggable` | `game/cave-cmd.ts`, `movementAutoDig`, installed as `state.autoDigStep` and read in `game/player-turn.ts` | Take over a walk into an impassable grid and set its energy cost, INCLUDING a cost of zero: the call site tests `dug !== null`, so a handled-for-free walk is honoured | Anything about a walk that is not blocked |
 | `objectListTiebreak` | `game/obj-list.ts` | The order of two floor-list entries that compared equal on every upstream key | Any earlier comparator key; monster list ordering |
+| `flagIntersectionResult` | `bitflag.ts`, through an explicit `FlagSetContext` | Report removed bits from intersections and masks | Any call that supplies no context; the mutation and RNG |
+| `experienceUpdates` | `player/exp.ts`, `adjustLevel`, from session `ExpDeps` | Skip derived updates when the current level is unchanged | Experience and maximum-level bookkeeping; any actual level change |
+| `loadRehydration` | `session/game.ts`, at the end of `loadGame`, and learned curse views | Recover learned object knowledge and rebuild missing noise from saved history | Dead characters, unknown runes, saved heatmaps, or missing historical sources |
+| `classicSearch` | `game/player-turn.ts`, continuous mode speed, regeneration, and status | Enable classic searches that the host runs from declared turn commands | Hidden state never leaves the host; passive search outside continuous mode keeps 4.2.6 rules |
+| `statusTerrainFromMemory` | `game/display.ts` | Show remembered terrain, traps, and mimicked features in the status line's terrain entry | Unknown terrain and leftover trap memory stay hidden |
+| `missileCritFromState` | `obj/object-info.ts` | Use computed state inputs for missile criticals in item information | Combat rolls, O-combat, and the live player state |
+| `forcedDescentStairs` | `gen/generate.ts`, `gen/util.ts`, `gen/room.ts`, `game/effect-terrain.ts` | Prevent new up stairs under forced descent | Seeded reciprocal connectors, which stay in place |
+| `monsterOwnDropThefts` | `mon/steal.ts`, reached from `game/steal.ts` | Count stolen own drops with 16-bit saturation | Item provenance or lore writes in a Worker |
+| `monsterLoreCompleteness` | `mon/lore.ts` and `game/known.ts` | Select lore masks, flag-set completeness, and first-sight learning | Race truth in a Worker |
+| `forgetUnlitImpassableTerrain` | `game/known.ts`, `noteSpots` | Forget impassable terrain underfoot without light | Passable terrain or terrain elsewhere |
+| `forceFromBlastCenter` | `castProjection`, both FORCE drivers, and `thrustAway` | Use blast-centred thrust and the upstream coincident-angle draw | Projection coordinates in a Worker |
+| `monsterArcheryFrequency` | `mon/predicate.ts`, `monsterLovesArchery`, reached from `getMoveFindRange` | Decide the shooting frequency required to prefer range | Whether the race has archery spells; the Worker receives no race data |
+| `trapAllocation` | `gen/cave.ts`, `classicGen`, before `alloc_objects` | Set the bounded general trap count and choose rooms, corridors, or both | Room, vault, and junction traps; the hook receives no map or RNG |
 | `projectionRadius` | `world/project.ts`, `computeProjection`, threaded in as `ProjectParams.resolveRadius` by `game/project-cast.ts` | Decide the radius a blast is built from, before any grid is collected - including holding it inside `max_range`, which is what the damage table is sized for | The rest of the blast: the path, the arc test, the line-of-sight rule, the falloff formula; and it may draw no RNG |
 | `levelGenerated` | `gen/generate.ts` | Inspect / repair / reject a finished level | The generation ALGORITHM (no builder, room, or profile is reachable from here); and it may draw no RNG |
 | `artifactCommit` | `obj/make.ts` | Refuse an artifact commit on an object already carrying one | Artifact selection, allocation, or properties |
@@ -61,6 +74,13 @@ Game behaviour living in `switch` statements with nothing to register into is no
 | `historyDisplay` | the web history screen and character dump | Restate a persisted history entry for display | The saved entry or any non-history text |
 | `saveNoiseScent` | `session/save.ts` | Ask for the noise/scent heatmaps in the save | Anything else in the save payload |
 | `levelRevisited` | `session/game.ts`, on persistent-level and single-combat restoration | Update live, level-owned transient state from the exact frozen and resumed turns | Save/load of an in-play level, level generation, or a player/monster turn directly |
+| `messagePauseAfter` | Any yes requests a pause after a message; absent keeps the final page pending. |
+| `runEndLine` | Last non-null answer adds one plain line to end screens and dumps; absent adds none. |
+| `birthOptionHighlight` | Every listener receives the full highlighted birth option before terminal clipping. |
+| `birthOptionAnnotation` | Add a short mark to a birth option row and a hint for the selected row, with the last non-null answer winning and the host limiting and painting both |
+| `birthConfirmOptions` | On any true answer, have the host list every changed birth option and its default before play |
+| `birthConfirmNote` | Last non-null answer adds a note the player dismisses before play; absent adds no step. |
+| `helpText` | Chained text for classified raw help groups; null or absent preserves original rows. |
 | `messageText` | `packages/web/src/main.ts` (host, not core) | Restate message text | What a message MEANS - restating only, by contract |
 | `screenText` | `packages/web/src/overlay.ts` (host, not core): screens shown through `showTextScreen`, and the row-0 prompt functions | Restate help-page lines, table cells, legends, titles, footers and prompts, matched by screen id, part and row | What the text means; art blocks; menus, which have their own `ui:menu.replace` seam; text drawn by other means than those two paths |
 | `characterBackground` | `packages/web/src/screens.ts` (host, not core): the character sheet, birth screen and character dump | Restate the whole background paragraph before it is wrapped | The stored `player.history` or the save |
@@ -71,6 +91,8 @@ Game behaviour living in `switch` statements with nothing to register into is no
 | `partialStackMerge` | `game/gear.ts`, `combinePack` | Refuse a partial merge of two stacks by returning false, which leaves both stacks as they were. Folded `all-must-agree` | The stacks themselves. It decides only whether the merge happens |
 | `packOverflowVictim` | `game/obj-cmd.ts`, `packOverflow` | Name which pack item is dropped when the pack overflows. Returning null leaves the choice to core, which drops the last item as usual. Folded `last-answer` | Whether the pack overflows at all |
 | `shapeLearnObviousFlagsDirectly` | `game/effect-general.ts`, the shapechange effect, before `shapeLearnOnAssume` | Have the player learn the shape's obvious flags directly when shapechanging. Folded `any-yes` | Which flags those are. Core computes the set the same way either way |
+| `completeRestEffects` | `game/world.ts`, `playerRestingCompleteSpecial` | Name the timed effects a complete rest waits out, in place of the ten 4.2.6 effects. An empty list waits on none of them. Folded `last-answer`; null leaves the ten in place | Hit points, mana, word of recall and deep descent, and whether the player is resting |
+| `cursedLightRadius` | `player/calcs.ts`, `calcLight`, from `session/game.ts` `liveBonusOptions` | Suppress active curses and sticky items with true, or only LIGHT_CURSE-marked content with a selector. Any true answer includes every curse | Item and curse truth stays in Core |
 | `abilityGained` | `game/spell-cmd.ts` (`installSpellCommands`), `game/pickup.ts` (`playerPickupAux`), `game/obj-cmd.ts` (`checkDevices`) | Observe a spell learned or an activatable item becoming known, with the command a keymap would use. Folded `all-observe` | Nothing, because core has already recorded the knowledge |
 | `monsterBecameVisible` | `game/known.ts`, `noteSighting`, on every fresh sighting by sight, telepathy or detection, and when a seen mimic is unmasked | Observe a monster coming into view. It receives a frozen `KnownMonster`: what the look command and monster recall show, with a health band in place of hit points and only the race flags and spells the player has learned. Nothing fires while the player hallucinates. Folded `all-observe` | Whether it is seen. A monster that stays in view does not fire it again |
 | `artifactIdentified` | `obj/known-object.ts`, `objectTouch` | Observe an artifact being identified. It receives the artifact's name and index, which the player has just learned. Folded `all-observe`, and it fires once per object | Nothing about the identification itself |

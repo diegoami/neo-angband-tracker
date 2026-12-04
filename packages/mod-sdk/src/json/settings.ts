@@ -25,10 +25,12 @@ const validator = json.object({
   logLevel: json.optional(json.string),
   /** The graphics mode's grafID; absent means text. */
   tileMode: json.optional(nonNegativeInt),
+  activeView: json.optional(json.string),
   /** The control profile: desktop or touch. */
   controlProfile: json.optional(json.string),
   /** Mods from third-party sources may be installed. */
   allowThirdPartyMods: json.optional(json.boolean),
+  modCompartments: json.optional(json.boolean),
 });
 
 export const settingsFormat = defineFormat({
@@ -46,6 +48,7 @@ export const settingsFormat = defineFormat({
     tileMode: 2,
     controlProfile: "desktop",
     allowThirdPartyMods: false,
+    modCompartments: false,
   },
 });
 

@@ -85,7 +85,7 @@ it("expands only the six UI replacement families and honors every family refusal
   }
   resetModTiers();
 });
-import { consentSessionMod, rowLabel, unreviewedNoticeDue, unreviewedNoticeScreen } from "./mods";
+import { consentSessionMod, rowDetail, rowLabel, unreviewedNoticeDue, unreviewedNoticeScreen } from "./mods";
 import * as overlay from "./overlay";
 import type { GridPointerInput, GridSurface } from "./term";
 import { showThroughPresenter, setScreenPresenter, type InstalledScreen } from "./screen-runtime";
@@ -218,6 +218,12 @@ describe("a tier comes from where the bytes came from", () => {
 
   it("does not believe a zip that claims a first-party repository", () => {
     expect(assignTier(installed({ listing: "file" })).trust).toBe("sideloaded");
+  });
+
+  it("keeps a registry install recorded without a commit in the tier it was installed in", () => {
+    /* Repository installs now refuse a missing commit (mod-install.ts), so only an
+     * older record or one written while the tag list was unreadable lacks one. */
+    expect(assignTier(installed({}, ["sha"])).trust).toBe("first-party");
   });
 
   it("counts an old record as fetched only when it holds a commit", () => {
@@ -617,6 +623,18 @@ describe("the unreviewed notice and badge", () => {
     expect(catalogRow(sideloaded).unreviewed).toBe(true);
     expect(rowLabel(catalogRow(sideloaded)).label).toContain("unreviewed");
     expect(rowLabel(catalogRow(firstParty)).label).not.toContain("unreviewed");
+  });
+
+  it("labels a mod's kind from its tier, so an imported mod is never called trusted (#484)", () => {
+    /* A zip import is found in the in-process list, the one the old label read. */
+    const imported = assignTier({ id: "s", source: "installed", execution: "worker", listing: "file" });
+    expect(rowLabel(catalogRow(imported)).label).toContain("(third-party)");
+    expect(rowLabel(catalogRow(imported)).label).not.toContain("trusted");
+    expect(rowLabel(catalogRow(sideloaded)).label).toContain("(third-party)");
+    expect(rowLabel(catalogRow(firstParty)).label).toContain("(trusted)");
+    const detail = rowDetail(catalogRow(imported), 80, 99).map((line) => line.text).join("\n");
+    expect(detail).toContain("third-party plugin");
+    expect(detail).not.toContain("trusted plugin");
   });
 
   it("is due once, before the first enable, and only for a mod that runs code", () => {

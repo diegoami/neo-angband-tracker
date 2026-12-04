@@ -16,6 +16,70 @@ import {
 } from "./policies.js";
 
 describe("checkApi2Policies", () => {
+  it("validates object selectors for store allocation and requires the store grant", () => {
+    const policy = { storeAllocationExclude: [{ file: "object", key: "staff--attunement" }] } as const;
+    expect(checkApi2Policies(policy)).toBeNull();
+    expect(api2PolicyEffects(policy).registrations.storeAllocationExclude).toEqual(policy.storeAllocationExclude);
+    expect(api2PolicyEffects(policy, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects({ storeAllocationExclude: [] }).registrations).toEqual({});
+    for (const value of [true, [{ file: "monster", key: "kobold" }], [{ file: "object", key: "" }], [{ file: "object", key: "x\ny" }], [{ file: "object", key: "x", extra: true }], Array(257).fill({ file: "object", key: "x" })]) {
+      expect(checkApi2Policies({ storeAllocationExclude: value })).not.toBeNull();
+    }
+  });
+  it("validates birth row annotations and gates both birth policies", () => {
+    const policies = { birthOptionAnnotations: [{ name: "birth_randarts", mark: "R", hint: "Random artifacts." }], birthConfirmOptions: true };
+    expect(checkApi2Policies(policies)).toBeNull();
+    const hooks = api2PoliciesToHooks(policies);
+    expect(hooks.birthOptionAnnotation?.({ name: "birth_randarts", description: "", value: true, defaultValue: false })).toMatchObject({ mark: "R" });
+    expect(hooks.birthOptionAnnotation?.({ name: "birth_no_selling", description: "", value: false, defaultValue: false })).toBeNull();
+    expect(hooks.birthConfirmOptions?.({ options: [] })).toBe(true);
+    expect(api2PolicyEffects(policies, () => false).hooks).toEqual({});
+    expect(api2PoliciesToHooks({ birthConfirmOptions: false })).toEqual({});
+    for (const row of [{ name: "other", mark: "R" }, { name: "birth_randarts" }, { name: "birth_randarts", mark: "x".repeat(9) }, { name: "birth_randarts", hint: "x".repeat(121) }, { name: "birth_randarts", mark: "a\nb" }, { name: "birth_randarts", hint: true }]) {
+      expect(checkApi2Policies({ birthOptionAnnotations: [row] })).not.toBeNull();
+    }
+    expect(checkApi2Policies({ birthConfirmOptions: "yes" })).toContain("true or false");
+  });
+  it.each(["statusTerrainFromMemory", "forcedDescentStairs", "missileCritFromState", "classicSearch"] as const)("checks %s and installs only the granted true switch", (name) => {
+    expect(checkApi2Policies({ [name]: 1 })).toContain(`${name} is true or false`);
+    expect(api2PolicyEffects({ [name]: true }).registrations).toEqual({ [name]: true });
+    expect(api2PolicyEffects({ [name]: false }).registrations).toEqual({});
+    expect(api2PolicyEffects({ [name]: true }, () => false).registrations).toEqual({});
+  });
+
+  it("bounds the birth confirmation note and leaves it absent without consent", () => {
+    const p = { birthConfirmNote: "Review your birth choices." };
+    expect(checkApi2Policies(p)).toBeNull();
+    expect(api2PoliciesToHooks(p).birthConfirmNote?.({ name: "Fred", raceName: "Human", className: "Warrior", birthOptions: {} })).toBe(p.birthConfirmNote);
+    expect(api2PolicyEffects(p, () => false).hooks).toEqual({});
+    expect(api2PoliciesToHooks({}).birthConfirmNote).toBeUndefined();
+    for (const value of ["", "x".repeat(161), "two\nlines", true]) expect(checkApi2Policies({ birthConfirmNote: value })).toContain("birthConfirmNote is plain text of 1 to 160");
+  });
+
+  it("selects a bounded end line deterministically from report facts", () => {
+    const p = { runEndLine: ["A quiet end.", "A long road."] };
+    expect(checkApi2Policies(p)).toBeNull();
+    const facts = { outcome: "death", name: "Fred", turn: 21, seed: 4 } as const;
+    const a = api2PoliciesToHooks(p).runEndLine!(facts);
+    expect(p.runEndLine).toContain(a);
+    expect(api2PoliciesToHooks(p).runEndLine!(facts)).toBe(a);
+    expect(api2PolicyEffects(p, () => false).hooks).toEqual({});
+    for (const value of [[], [""], ["x".repeat(73)], ["two\nlines"], Array(257).fill("x")]) expect(checkApi2Policies({ runEndLine: value })).toContain("runEndLine is a list of 1 to 256");
+  });
+
+  it("bounds pause prefixes and installs them only with message consent", () => {
+    const p = { messagePauseAfter: ["You feel that"] };
+    expect(checkApi2Policies(p)).toBeNull();
+    expect(api2PolicyEffects(p, () => false).hooks).toEqual({});
+    const h = api2PoliciesToHooks(p);
+    expect(h.messagePauseAfter?.("You feel that this place is special.")).toBe(true);
+    expect(h.messagePauseAfter?.("You feel better.")).toBe(false);
+    expect(api2PoliciesToHooks({}).messagePauseAfter).toBeUndefined();
+    for (const value of [[""], ["a".repeat(257)], Array(257).fill("a"), true]) {
+      expect(checkApi2Policies({ messagePauseAfter: value })).toContain("messagePauseAfter is a list of 0 to 256");
+    }
+  });
+
   it("accepts every table in its own grammar", () => {
     const policies: Api2Policies = {
       prefErrors: { kind: "pref-errors", continueAfterError: true, reportLimit: 20 },
@@ -26,13 +90,38 @@ describe("checkApi2Policies", () => {
       walkBlockedByDiggable: { kind: "walk-blocked-by-diggable", attempt: "tunnel", energy: "move", step: false },
       valueFloor: { kind: "valueFloor", tvals: [10, 11], appliesTo: "egoOrPositiveToA", comparison: "cheapestPlainSameTvalWithStrictlyGreaterAc", price: "objectValueReal" },
       messageText: [{ find: "You feel", replace: "You sense", match: "prefix" }],
+      messagePauseAfter: ["You feel that"],
+      runEndLine: ["A quiet end."],
+      birthConfirmNote: "Review your birth choices.",
+      helpText: [{ find: "old prose", replace: "new prose", where: { kind: "paragraph" } }],
       screenText: [{ find: "a", replace: "b", where: { screen: "char", column: 2 } }],
       historyAdd: [{ find: "Found", drop: true, match: "prefix", where: { duplicate: true } }],
       objectListOrder: ["-dy", "dx"],
       saveNoiseScent: true,
       shapeLearnObviousFlagsDirectly: false,
+      cursedLightRadius: true,
     };
     expect(checkApi2Policies(policies)).toBeNull();
+  });
+
+  it("checks and installs a bounded classic trap allocation table", () => {
+    const trapAllocation = { kind: "trap-allocation" as const,
+      count: { depthDivisor: 3, min: 2, max: 10, divisor: 1 }, placement: "both" as const };
+    expect(checkApi2Policies({ trapAllocation })).toBeNull();
+    for (const placement of ["rooms", "corridors", "both"]) {
+      expect(checkApi2Policies({ trapAllocation: { ...trapAllocation, placement } })).toBeNull();
+    }
+    for (const [field, value] of [["depthDivisor", 0], ["min", 0], ["max", 257], ["divisor", 0], ["max", 1], ["min", 2.5]]) {
+      expect(checkApi2Policies({ trapAllocation: { ...trapAllocation, count: { ...trapAllocation.count, [field as string]: value } } })).not.toBeNull();
+    }
+    for (const value of [null, {}, { ...trapAllocation, kind: "traps" }, { ...trapAllocation, placement: "anywhere" },
+      { ...trapAllocation, count: [] }, { ...trapAllocation, count: { ...trapAllocation.count, dice: 1 } },
+      { ...trapAllocation, hidden: true }]) expect(checkApi2Policies({ trapAllocation: value })).not.toBeNull();
+    expect(api2PolicyEffects({ trapAllocation }, () => false).registrations).toEqual({});
+    const result = api2PolicyEffects({ trapAllocation }, (cap) => cap === "registry:room").registrations.trapAllocation;
+    expect(result).toEqual(trapAllocation);
+    expect(result).not.toBe(trapAllocation);
+    expect(result!.count).not.toBe(trapAllocation.count);
   });
 
   it("refuses unknown tables and fields, so a misspelling is reported", () => {
@@ -199,20 +288,50 @@ describe("api2PoliciesToHooks", () => {
   });
 });
 
+describe("randart set size declarations", () => {
+  it.each([null, [], {}, { multiplier: 0 }, { multiplier: -1 }, { multiplier: NaN }, { multiplier: Infinity }, { multiplier: "2" }, { multiplier: 2, extra: true }])("rejects an invalid declaration: %j", (randartSetSize) => {
+    expect(checkApi2Policies({ randartSetSize })).not.toBeNull();
+  });
+
+  it.each([[0.1, 0.25], [1, 1], [2, 2], [100, 4]])("clamps %s to %s after consent", (multiplier, expected) => {
+    const policy = { randartSetSize: { multiplier } };
+    expect(checkApi2Policies(policy)).toBeNull();
+    expect(api2PolicyEffects(policy, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects(policy, (capability) => capability === "registry:randart-size").registrations.randartSetSize).toEqual({ multiplier: expected });
+  });
+});
+
 describe("API2_POLICY_KINDS", () => {
   it("maps every table to its matching registry permission", () => {
     expect(Object.fromEntries(API2_POLICY_KINDS.map((kind) => [kind.name, kind.capability]))).toEqual({
+      flagIntersectionResult: "registry:rune",
+      experienceUpdates: "registry:command",
+      loadRehydration: "registry:rune",
+      classicSearch: "registry:command",
+      statusTerrainFromMemory: "registry:ui-entry",
+      missileCritFromState: "registry:effect-info",
+      forcedDescentStairs: "registry:room",
+      trapAllocation: "registry:room",
+      randartSetSize: "registry:randart-size",
       prefErrors: "registry:ui-entry",
       startingOptions: "registry:ui-entry",
       ignore: "registry:ui-entry",
       displayOptions: "registry:ui-entry",
       purgeInput: "registry:command",
       walkBlockedByDiggable: "registry:command",
+      messagePauseAfter: "registry:message",
+      runEndLine: "registry:ui-entry",
+      birthConfirmNote: "registry:ui-entry",
+      birthOptionAnnotations: "registry:ui-entry",
+      birthConfirmOptions: "registry:ui-entry",
+      helpText: "registry:ui-entry",
       messageText: "registry:message", screenText: "registry:ui-entry", characterBackground: "registry:message",
       objectInfoText: "registry:effect-info", effectIntro: "registry:effect-info", historyAdd: "registry:message",
       historyDisplay: "registry:message", objectListOrder: "registry:tval", saveNoiseScent: "registry:monster",
-      shapeLearnObviousFlagsDirectly: "registry:rune", storeDiscountRoll: "registry:store", valueFloor: "registry:tval", tileMap: "registry:tiles",
-      projectionRadiusClamp: "registry:projection", levelRevisitTracking: "registry:monster",
+      shapeLearnObviousFlagsDirectly: "registry:rune", cursedLightRadius: "registry:ui-entry", completeRestEffects: "registry:command",
+      storeDiscountRoll: "registry:store", valueFloor: "registry:tval", tileMap: "registry:tiles",
+      storeAllocationExclude: "registry:store",
+      projectionRadiusClamp: "registry:projection", levelRevisitTracking: "registry:monster", monsterArcheryFrequency: "registry:monster", forceFromBlastCenter: "registry:projection", forgetUnlitImpassableTerrain: "registry:projection", monsterLoreCompleteness: "registry:monster", monsterOwnDropThefts: "registry:monster",
     });
   });
 
@@ -222,12 +341,57 @@ describe("API2_POLICY_KINDS", () => {
     for (const kind of API2_POLICY_KINDS) {
       expect(kind.summary.length).toBeGreaterThan(0);
       if ("hook" in kind.target) expect(API2_HOOK_NAMES).toContain(kind.target.hook);
-      else expect(["discountRoll", "tileFiller", "walkBlockedByDiggable", "prefErrors", "startingOptions", "ignore", "displayOptions", "purgeInput", "valueFloor", "projectionRadiusClamp", "levelRevisitTracking"]).toContain(kind.target.registration);
+      else expect(["statusTerrainFromMemory", "loadRehydration", "experienceUpdates", "flagIntersectionResult", "classicSearch", "missileCritFromState", "forcedDescentStairs", "randartSetSize", "trapAllocation", "monsterOwnDropThefts", "monsterLoreCompleteness", "forgetUnlitImpassableTerrain", "forceFromBlastCenter", "monsterArcheryFrequency", "discountRoll", "storeAllocationExclude", "tileFiller", "walkBlockedByDiggable", "prefErrors", "startingOptions", "ignore", "displayOptions", "purgeInput", "valueFloor", "projectionRadiusClamp", "levelRevisitTracking"]).toContain(kind.target.registration);
     }
   });
 
   it("names the kinds the first requests asked for: a message rewrite, a store discount roll and a tile mapping", () => {
     expect(API2_POLICY_NAMES).toEqual(expect.arrayContaining(["messageText", "storeDiscountRoll", "tileMap"]));
+  });
+});
+
+describe("cursedLightRadius", () => {
+  it("accepts the LIGHT_CURSE selector only with its capability", () => {
+    const policies = { cursedLightRadius: { marker: "LIGHT_CURSE" as const } };
+    expect(checkApi2Policies(policies)).toBeNull();
+    expect(api2PoliciesToHooks(policies).cursedLightRadius?.()).toEqual(policies.cursedLightRadius);
+    expect(api2PolicyEffects(policies, () => false).hooks.cursedLightRadius).toBeUndefined();
+  });
+
+  it.each([{}, { marker: "STICKY" }, { marker: "LIGHT_CURSE", extra: true }, { marker: true }])("rejects the invalid selector %j", (selector) => {
+    expect(checkApi2Policies({ cursedLightRadius: selector })).not.toBeNull();
+  });
+
+  it("accepts true and false, and true installs the hook", () => {
+    expect(checkApi2Policies({ cursedLightRadius: true })).toBeNull();
+    expect(checkApi2Policies({ cursedLightRadius: false })).toBeNull();
+    expect(api2PoliciesToHooks({ cursedLightRadius: true }).cursedLightRadius?.()).toBe(true);
+    expect(api2PoliciesToHooks({ cursedLightRadius: false }).cursedLightRadius).toBeUndefined();
+  });
+
+  it("rejects a value that is not true or false", () => {
+    expect(checkApi2Policies({ cursedLightRadius: "yes" })).toMatch(/true or false/u);
+    expect(checkApi2Policies({ cursedLightRadius: 1 })).toMatch(/true or false/u);
+  });
+});
+
+describe("completeRestEffects", () => {
+  it("accepts effect names, including none, and installs that list", () => {
+    expect(checkApi2Policies({ completeRestEffects: ["SLOW", "blind", "OPP_FIRE"] })).toBeNull();
+    expect(checkApi2Policies({ completeRestEffects: [] })).toBeNull();
+    const hooks = api2PoliciesToHooks({ completeRestEffects: ["AMNESIA", "SCRAMBLE"] });
+    expect(hooks.completeRestEffects?.()).toEqual(["AMNESIA", "SCRAMBLE"]);
+    expect(api2PoliciesToHooks({ completeRestEffects: [] }).completeRestEffects?.()).toEqual([]);
+  });
+
+  it("rejects a table that is not a list of timed-effect ids", () => {
+    expect(checkApi2Policies({ completeRestEffects: "SLOW" })).toMatch(/is a list/u);
+    expect(checkApi2Policies({ completeRestEffects: [1] })).toMatch(/timed-effect ids/u);
+    expect(checkApi2Policies({ completeRestEffects: [""] })).toMatch(/timed-effect ids/u);
+    expect(checkApi2Policies({ completeRestEffects: ["1SLOW"] })).toMatch(/timed-effect ids/u);
+    expect(checkApi2Policies({ completeRestEffects: ["SLOW-CUT"] })).toMatch(/timed-effect ids/u);
+    expect(checkApi2Policies({ completeRestEffects: ["SLOW", "slow"] })).toMatch(/twice/u);
+    expect(checkApi2Policies({ completeRestEffects: Array.from({ length: 65 }, (_, i) => `E${String(i)}`) })).toMatch(/at most 64/u);
   });
 });
 
@@ -279,6 +443,59 @@ describe("the store discount roll", () => {
     expect(checkApi2Policies({ storeDiscountRoll: { tiers: [{ oneIn: 0, percent: 10 }] } })).toMatch(/oneIn is a whole number/u);
     expect(checkApi2Policies({ storeDiscountRoll: { tiers: [{ oneIn: 2, percent: 10, odds: 3 }] } })).toMatch(/unknown field "odds"/u);
     expect(checkApi2Policies({ storeDiscountRoll: { minCost: -1, tiers: [{ oneIn: 2, percent: 10 }] } })).toMatch(/minCost/u);
+  });
+});
+
+describe("the own-drop theft switch", () => {
+  it("checks booleans and installs only the granted true policy", () => {
+    expect(checkApi2Policies({ monsterOwnDropThefts: true })).toBeNull();
+    expect(checkApi2Policies({ monsterOwnDropThefts: [] })).not.toBeNull();
+    expect(api2PolicyEffects({ monsterOwnDropThefts: false }).registrations).toEqual({});
+    expect(api2PolicyEffects({ monsterOwnDropThefts: true }, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects({ monsterOwnDropThefts: true }).registrations).toEqual({ monsterOwnDropThefts: true });
+  });
+});
+
+describe("the lore completeness switch", () => {
+  it("checks booleans and installs only the granted true policy", () => {
+    expect(checkApi2Policies({ monsterLoreCompleteness: true })).toBeNull();
+    expect(checkApi2Policies({ monsterLoreCompleteness: {} })).not.toBeNull();
+    expect(api2PolicyEffects({ monsterLoreCompleteness: false }).registrations).toEqual({});
+    expect(api2PolicyEffects({ monsterLoreCompleteness: true }, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects({ monsterLoreCompleteness: true }).registrations).toEqual({ monsterLoreCompleteness: true });
+  });
+});
+
+describe("the unlit terrain switch", () => {
+  it("checks booleans and installs only the granted true policy", () => {
+    expect(checkApi2Policies({ forgetUnlitImpassableTerrain: true })).toBeNull();
+    expect(checkApi2Policies({ forgetUnlitImpassableTerrain: "yes" })).not.toBeNull();
+    expect(api2PolicyEffects({ forgetUnlitImpassableTerrain: false }).registrations).toEqual({});
+    expect(api2PolicyEffects({ forgetUnlitImpassableTerrain: true }, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects({ forgetUnlitImpassableTerrain: true }).registrations).toEqual({ forgetUnlitImpassableTerrain: true });
+  });
+});
+
+describe("the FORCE centre switch", () => {
+  it("checks booleans, grants the projection capability, and leaves false absent", () => {
+    expect(checkApi2Policies({ forceFromBlastCenter: true })).toBeNull();
+    expect(checkApi2Policies({ forceFromBlastCenter: 1 })).not.toBeNull();
+    expect(api2PolicyEffects({ forceFromBlastCenter: false }).registrations).toEqual({});
+    expect(api2PolicyEffects({ forceFromBlastCenter: true }, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects({ forceFromBlastCenter: true }).registrations).toEqual({ forceFromBlastCenter: true });
+  });
+});
+
+describe("the monster archery frequency", () => {
+  it("accepts a bounded threshold and installs data only under the monster grant", () => {
+    const policy = { monsterArcheryFrequency: { greaterThan: 25 } };
+    expect(checkApi2Policies(policy)).toBeNull();
+    expect(api2PolicyEffects(policy, () => false).registrations).toEqual({});
+    expect(api2PolicyEffects(policy).registrations.monsterArcheryFrequency).toEqual({ greaterThan: 25 });
+  });
+
+  it.each([null, true, {}, { greaterThan: -1 }, { greaterThan: 101 }, { greaterThan: 1.5 }, { greaterThan: "25" }, { greaterThan: 25, extra: true }])("rejects malformed thresholds: %j", (value) => {
+    expect(checkApi2Policies({ monsterArcheryFrequency: value })).not.toBeNull();
   });
 });
 
@@ -393,5 +610,43 @@ describe("the tile map", () => {
     expect(checkApi2Policies({ tileMap: [{ monster: 1, like: 3, hue: 360 }] })).toMatch(/hue/u);
     expect(checkApi2Policies({ tileMap: [{ monster: 1, like: -1 }] })).toMatch(/like is an index/u);
     expect(checkApi2Policies({ tileMap: [{ monster: 1, like: 2, packs: [] }] })).toMatch(/packs lists/u);
+  });
+});
+
+
+describe("flagIntersectionResult", () => {
+  it("validates the mode and requires the rune registry grant", () => {
+    expect(checkApi2Policies({ flagIntersectionResult: "removedBits" })).toBeNull();
+    for (const value of [true, false, "legacy", {}, null]) {
+      expect(checkApi2Policies({ flagIntersectionResult: value })).toContain("flagIntersectionResult is removedBits");
+    }
+    expect(api2PolicyEffects({ flagIntersectionResult: "removedBits" }).registrations).toEqual({ flagIntersectionResult: "removedBits" });
+    expect(api2PolicyEffects({ flagIntersectionResult: "removedBits" }, () => false).registrations).toEqual({});
+  });
+});
+
+
+describe("experienceUpdates", () => {
+  it("validates the mode and requires the command registry grant", () => {
+    expect(checkApi2Policies({ experienceUpdates: "levelChangeOnly" })).toBeNull();
+    for (const value of [true, false, "always", {}, null]) {
+      expect(checkApi2Policies({ experienceUpdates: value })).toContain("experienceUpdates is levelChangeOnly");
+    }
+    expect(api2PolicyEffects({ experienceUpdates: "levelChangeOnly" }).registrations).toEqual({ experienceUpdates: "levelChangeOnly" });
+    expect(api2PolicyEffects({ experienceUpdates: "levelChangeOnly" }, () => false).registrations).toEqual({});
+  });
+});
+
+
+describe("loadRehydration", () => {
+  const policy = { objectKnowledge: true, noise: "restoreOrRebuild" } as const;
+
+  it("validates the fixed host rule and requires the rune registry grant", () => {
+    expect(checkApi2Policies({ loadRehydration: policy })).toBeNull();
+    for (const value of [true, false, {}, { ...policy, extra: true }, { ...policy, objectKnowledge: false }, { ...policy, noise: "currentGrid" }]) {
+      expect(checkApi2Policies({ loadRehydration: value })).not.toBeNull();
+    }
+    expect(api2PolicyEffects({ loadRehydration: policy }).registrations).toEqual({ loadRehydration: policy });
+    expect(api2PolicyEffects({ loadRehydration: policy }, () => false).registrations).toEqual({});
   });
 });

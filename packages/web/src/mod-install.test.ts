@@ -19,12 +19,12 @@ import { zipSync } from "fflate";
 import { discoverMod, type DiscoverEnv, type DiscoveredMod, type PayloadEntry } from "./mod-discover";
 import { classifyModPin, classifyModTag } from "./mod-updates";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { setConsentBindings } from "./mod-consent-binding";
+import { consentBinding, setConsentBindings } from "./mod-consent-binding";
 import * as snapshots from "./mod-code-snapshot";
 
 import { STORE_HANDLES, STORE_MODS, STORE_MOD_META, STORE_MOD_VERSIONS } from "./idb";
-import { activateModTransaction, stageModPlan, stageModRollback, previousModVersion, releasePreviousModVersions, type ModTransactionEnvironment } from "./mod-transactions";
-import { buildCatalog, ModStore, MOD_STATE_STORAGE_KEY, MOD_SETTINGS_STORAGE_KEY } from "./mod-store";
+import { activateModTransaction, stageModPlan, stageModRollback, previousModVersion, releasePreviousModVersions, prepareModTransactionPermissions, type ModTransactionEnvironment } from "./mod-transactions";
+import { buildCatalog, ModStore, MOD_STATE_STORAGE_KEY, MOD_SETTINGS_STORAGE_KEY, type ConsentRecord } from "./mod-store";
 import type { InstallPlan } from "./mod-manager/types";
 import { createModManagerService } from "./mod-manager/service";
 import { classicManager } from "./mod-manager/classic-service";
@@ -62,7 +62,7 @@ import { badPath, rawUrl } from "./mod-registry";
 import { originConflict } from "./mod-source";
 import { ZIP_LIMITS } from "./mod-archive";
 import { contributedTileModes, mergeModSources } from "./tile-mods";
-import { loadModCode, type ModCodeReport } from "./mod-code";
+import { loadModCode, measureModTiers, type ModCodeReport } from "./mod-code";
 import { modPluginContext, setModInstallDoor } from "./mod-context";
 import { CapabilitySet, validateManifest } from "@rpgm-tools/neo-angband-mod-sdk";
 import { createWorkerContentBroker } from "./install-runtime";
@@ -316,7 +316,7 @@ async function envFor(
       now: () => "2026-07-30T00:00:00.000Z",
       scope: { indexedDB: factory },
       fetch: (url: string) => {
-        const path = decodeURIComponent(url.split("/refs/tags/")[1]?.split("/").slice(1).join("/") ?? "");
+        const path = decodeURIComponent(new URL(url).pathname.split("/").slice(url.includes("/refs/tags/") ? 6 : 4).join("/"));
         if (opts.missing?.includes(path)) return Promise.resolve(res(enc("404: Not Found"), 404));
         const bytes = files[path];
         if (!bytes) return Promise.resolve(res(enc("404: Not Found"), 404));
@@ -418,10 +418,11 @@ function transactionFixture(failPut?: (store: string, key: string, value: unknow
     id: 1, operation: "update", newGrants: [], conflicts: [],
     downloads: ids.map((id) => {
       const text = JSON.stringify({ ...JSON.parse(MANIFEST) as Record<string, unknown>, ...overrides[id], id, name: id === "demo" ? "Demo" : "Other Mod", version });
-      contents.set(rawUrl(MOD_REPO, `v${version}`, `${id}.json`), enc(text));
-      contents.set(rawUrl(MOD_REPO, `v${version}`, "manifest.json"), enc(text));
+      const sha = version.replace(/\D/gu, "").padEnd(40, "0");
+      contents.set(rawUrl(MOD_REPO, sha, `${id}.json`), enc(text));
+      contents.set(rawUrl(MOD_REPO, sha, "manifest.json"), enc(text));
       const manifest = validateManifest(JSON.parse(text));
-      const mod = { ...discovered([{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }]), id, name: manifest.name, version, tag: `v${version}` };
+      const mod = { ...discovered([{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }]), id, name: manifest.name, version, sha, tag: `v${version}` };
       return { mod, manifest, origin: "curated" as const, bytes: null, files: ["manifest.json", "plugin.js"] };
     }),
   });
@@ -432,14 +433,14 @@ function transactionFixture(failPut?: (store: string, key: string, value: unknow
       scope, subtle, now: () => "2026-10-13T00:00:00Z",
       fetch: async (url) => {
         if (url.endsWith("manifest.json")) {
-          const tag = url.split("/refs/tags/")[1]!.split("/")[0]!;
+          const tag = new URL(url).pathname.split("/")[3]!;
           return res(contents.get(rawUrl(MOD_REPO, tag, `${fetching}.json`))!);
         }
         return res(enc(PLUGIN));
       },
     },
   };
-  const stage = (plan: InstallPlan, permissions: Record<string, { granted: string[]; refused: string[] }> = {}) => {
+  const stage = (plan: InstallPlan, permissions: Record<string, ConsentRecord> = {}) => {
     let index = 0;
     fetching = plan.downloads[0]?.mod.id ?? "demo";
     return stageModPlan(plan, permissions, env, (progress) => {
@@ -504,6 +505,37 @@ function classicRestoreManager(f: ReturnType<typeof transactionFixture>, saveRef
 }
 
 describe("staged mod transactions", () => {
+  it("keeps approved update permissions after the runtime measures the installed replacement", async () => {
+    const f = transactionFixture();
+    await f.installInitial();
+    const plan = f.makePlan("2.0.0", ["demo"], { demo: { capabilities: ["ui:sidebar.replace"] } });
+    await f.stage(plan, { demo: { granted: ["ui:sidebar.replace"], refused: [], binding: "measured-fixture" } });
+    setConsentBindings(new Map());
+    expect(await activateModTransaction({ ...f.env, preparePermissions: (payloads) => prepareModTransactionPermissions(payloads, subtle as SubtleCrypto) })).toBeNull();
+    const updatedBinding = consentBinding("demo");
+    expect(typeof updatedBinding).toBe("string");
+    expect(f.store.getConsent("demo")).toEqual(["ui:sidebar.replace"]);
+    const report = await loadInstalledMods(f.scope);
+    const tiers = await measureModTiers(report.packs, { session: new Set(), folder: new Set() }, report.records, (id) => report.verifyDigests(id, subtle as SubtleCrypto));
+    await snapshots.prepareModPayloads(report, (id) => tiers.get(id)!, undefined, subtle as SubtleCrypto);
+    expect(consentBinding("demo")).toBe(updatedBinding);
+    expect(f.store.getConsent("demo")).toEqual(["ui:sidebar.replace"]);
+  });
+
+  it("binds update permission answers to verified new files on a fresh boot", async () => {
+    const f = transactionFixture();
+    await f.installInitial();
+    const plan = f.makePlan("2.0.0", ["demo"], { demo: { capabilities: ["ui:sidebar.replace"] } });
+    expect(await f.stage(plan, { demo: { granted: ["ui:sidebar.replace"], refused: [], binding: "measured-fixture" } })).toMatchObject({ ok: true });
+    setConsentBindings(new Map());
+    const preparePermissions = vi.fn(async () => { setConsentBindings(new Map([["demo", "verified-new-files"]])); });
+    expect(await activateModTransaction({ ...f.env, preparePermissions })).toBeNull();
+    expect(preparePermissions).toHaveBeenCalledOnce();
+    expect((await installedMeta("demo", f.scope))?.tag).toBe("v2.0.0");
+    expect(f.store.getConsent("demo")).toEqual(["ui:sidebar.replace"]);
+    expect(f.store.getConsentVersion("demo")).toBe("2.0.0");
+  });
+
   it("keeps the installed set unchanged until the whole verified set activates at boot", async () => {
     const f = transactionFixture();
     await f.installInitial();
@@ -810,8 +842,7 @@ describe("staged mod transactions", () => {
 
   it("stages a retained commit without an archive token or network", async () => {
     const f = transactionFixture();
-    const original = f.makePlan("1.0.0", ["demo"]);
-    const plan = { ...original, downloads: original.downloads.map((entry) => ({ ...entry, mod: { ...entry.mod, sha: "original-commit" } })) };
+    const plan = f.makePlan("1.0.0", ["demo"]);
     expect((await f.stage(plan)).ok).toBe(true);
     await activateModTransaction(f.env);
     await f.stage(f.makePlan("2.0.0", ["demo"]));
@@ -820,7 +851,7 @@ describe("staged mod transactions", () => {
     expect((await stageModPlan(plan, {}, { ...f.env, install: { ...f.env.install, fetch } })).ok).toBe(true);
     expect(fetch).not.toHaveBeenCalled();
     await activateModTransaction(f.env);
-    expect((await installedMeta("demo", f.scope))?.sha).toBe("original-commit");
+    expect((await installedMeta("demo", f.scope))?.sha).toBe(plan.downloads[0]!.mod.sha);
   });
 
   it("moves the former transaction history into the shared archive before rollback", async () => {
@@ -1063,7 +1094,7 @@ describe("production save retention through the classic service", () => {
     if (source === "browser backup") f.stores.get(STORE_HANDLES)!.set("backup:removed-mod", {
       kind: "directory", name: "Backups", getFileHandle: async () => ({}),
       queryPermission: async () => "granted",
-      values: async function* () { yield { kind: "file", name: "Bilbo.neochar", getFile: async () => ({ text: async () => text }) }; },
+      values: async function* () { yield { kind: "file", name: "Bilbo.neochar", getFile: async () => ({ size: new TextEncoder().encode(text).length, text: async () => text }) }; },
     });
     await f.stage(f.makePlan("2.0.0"));
     await activateModTransaction(f.env);
@@ -1099,7 +1130,7 @@ describe("production save retention through the classic service", () => {
     } finally { vi.unstubAllGlobals(); }
   });
 
-  it.each(["denied", "missing handle", "missing getFile", "file disappeared", "iterator failed", "desktop refused"])("keeps all retained bytes when a backup is unreadable: %s", async (condition) => {
+  it.each(["denied", "missing handle", "missing getFile", "file disappeared", "iterator failed", "desktop refused", "oversized", "missing size"])("keeps all retained bytes when a backup is unreadable: %s", async (condition) => {
     const f = transactionFixture();
     await f.installInitial();
     await f.stage(f.makePlan("2.0.0"));
@@ -1109,7 +1140,11 @@ describe("production save retention through the classic service", () => {
       queryPermission: async () => condition === "denied" ? "denied" : "granted",
       values: async function* () {
         if (condition === "iterator failed") throw new Error("The folder disappeared.");
-        yield { kind: "file", name: "Bilbo.neochar", ...(condition === "missing getFile" ? {} : { getFile: async () => { throw new Error("The file disappeared."); } }) };
+        yield { kind: "file", name: "Bilbo.neochar", ...(condition === "missing getFile" ? {} : { getFile: async () => {
+          if (condition === "oversized") return { size: 8 * 1024 * 1024 + 1, text: async () => "" };
+          if (condition === "missing size") return { text: async () => "" };
+          throw new Error("The file disappeared.");
+        } }) };
       },
     });
     const scope = condition === "desktop refused" ? { ...f.scope, neoDesktop: { backup: async () => false } } : f.scope;
@@ -1122,12 +1157,12 @@ describe("retained save versions", () => {
   it.each(["mod removed", "repository deleted", "version delisted", "version unavailable"])("restores local bytes after %s without a network request", async () => {
     const files = { "manifest.json": enc(MANIFEST), "plugin.js": enc(PLUGIN) };
     const { env, stores } = await envFor(files);
-    const first = await installModFromRepo(discovered([{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }], { sha: "first-commit" }), null, env, CURATED);
+    const first = await installModFromRepo(discovered([{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }], { sha: "1".repeat(40) }), null, env, CURATED);
     if (!first.ok) throw new Error(first.problem);
     expect(await uninstallMod("demo", env.scope)).toBe(true);
     expect(await installedMods(env.scope)).toEqual([]);
-    expect((await archivedVersions(env.scope)).map((m) => m.sha)).toContain("first-commit");
-    const retained = await archivedMod({ repo: first.meta.repo, tag: "first-commit" }, env.scope);
+    expect((await archivedVersions(env.scope)).map((m) => m.sha)).toContain("1".repeat(40));
+    const retained = await archivedMod({ repo: first.meta.repo, tag: "1".repeat(40) }, env.scope);
     expect(retained?.mod.version).toBe("1.0.0");
     expect(await restoreArchivedVersion(first.meta, env.scope)).toMatchObject({ ok: true });
     expect(stores.get(STORE_MODS)?.get("demo/plugin.js")).toEqual(enc(PLUGIN));
@@ -1138,15 +1173,15 @@ describe("retained save versions", () => {
     const files = { "manifest.json": enc(MANIFEST), "plugin.js": enc(PLUGIN) };
     const { env } = await envFor(files);
     const payload: PayloadEntry[] = [{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }];
-    const first = await installModFromRepo(discovered(payload, { sha: "first" }), null, env, CURATED);
+    const first = await installModFromRepo(discovered(payload, { sha: "1".repeat(40) }), null, env, CURATED);
     if (!first.ok) throw new Error(first.problem);
     files["manifest.json"] = enc(MANIFEST.replace("1.0.0", "2.0.0"));
-    const second = await installModFromRepo(discovered(payload, { sha: "second", tag: "v2.0.0", version: "2.0.0" }), first.meta, env, CURATED);
+    const second = await installModFromRepo(discovered(payload, { sha: "2".repeat(40), tag: "v2.0.0", version: "2.0.0" }), first.meta, env, CURATED);
     expect(second.ok).toBe(true);
-    expect((await archivedVersions(env.scope)).map((m) => m.sha).sort()).toEqual(["first", "second"]);
+    expect((await archivedVersions(env.scope)).map((m) => m.sha).sort()).toEqual(["1".repeat(40), "2".repeat(40)]);
     expect(await restoreArchivedVersion(first.meta, env.scope)).toMatchObject({ ok: true });
-    expect((await installedMods(env.scope))[0]?.sha).toBe("first");
-    expect((await archivedVersions(env.scope)).map((m) => m.sha).sort()).toEqual(["first", "second"]);
+    expect((await installedMods(env.scope))[0]?.sha).toBe("1".repeat(40));
+    expect((await archivedVersions(env.scope)).map((m) => m.sha).sort()).toEqual(["1".repeat(40), "2".repeat(40)]);
   });
 
   it("refuses corrupt retained bytes", async () => {
@@ -1178,12 +1213,12 @@ describe("retained save versions", () => {
     const files = { "manifest.json": enc(MANIFEST), "plugin.js": enc(PLUGIN) };
     const { env, stores } = await envFor(files);
     const payload: PayloadEntry[] = [{ kind: "file", path: "manifest.json" }, { kind: "file", path: "plugin.js" }];
-    const first = await installModFromRepo(discovered(payload, { sha: "first" }), null, env, CURATED);
+    const first = await installModFromRepo(discovered(payload, { sha: "1".repeat(40) }), null, env, CURATED);
     if (!first.ok) throw new Error(first.problem);
     files["plugin.js"] = enc(`${PLUGIN}\n`);
-    expect((await installModFromRepo(discovered(payload, { sha: "second" }), first.meta, env, CURATED)).ok).toBe(true);
+    expect((await installModFromRepo(discovered(payload, { sha: "2".repeat(40) }), first.meta, env, CURATED)).ok).toBe(true);
     expect(await restoreInstallations([{ id: "demo", meta: first.meta }, { id: "new-mod", meta: null }], env.scope)).toBe(true);
-    expect((await installedMods(env.scope))[0]?.sha).toBe("first");
+    expect((await installedMods(env.scope))[0]?.sha).toBe("1".repeat(40));
     expect(stores.get(STORE_MODS)?.get("demo/plugin.js")).toEqual(enc(PLUGIN));
     expect(stores.get(STORE_MOD_META)?.has("new-mod")).toBe(false);
   });
@@ -1263,19 +1298,55 @@ describe("installing from a repository: what lands", () => {
     expect(storedMeta(stores, "demo")).toEqual(bare);
   });
 
-  it("does not write a sha key when discovery could not learn one", async () => {
-    /* discovered()'s default is sha: null - the tags call failed, or the API's own
-     * entry had none. That must land as ABSENT in the record, not as a stored null,
-     * because absent is what asMeta and classifyModPin both read as "unknown" - a
-     * literal null would be a second spelling of the same fact and a way for one of
-     * them to miss it. */
-    const files = { "manifest.json": enc(MANIFEST), "plugin.js": enc(PLUGIN) };
-    const { env, stores } = await envFor(files);
-    const r = await installModFromRepo(discovered(FILES), null, env, CURATED);
+  it.each([null, "", "refs/tags/v1.0.0"])("refuses an install without a commit SHA (%s) before fetching", async (sha) => {
+    const { env, stores } = await envFor({ "manifest.json": enc(MANIFEST) });
+    const fetch = vi.fn(env.fetch);
+    const result = await installModFromRepo(discovered(FILES, { sha }), null, { ...env, fetch }, CURATED);
+    expect(result).toMatchObject({ ok: false, problem: expect.stringMatching(/no exact version on record/) });
+    expect(fetch).not.toHaveBeenCalled();
+    expect(stores.get(STORE_MODS)?.size ?? 0).toBe(0);
+  });
 
-    expect(r.ok).toBe(true);
-    const meta = storedMeta(stores, "demo");
-    expect(meta && typeof meta === "object" && "sha" in meta).toBe(false);
+  it("keeps discovery bytes when a tag moves before installation", async () => {
+    const sha = "a".repeat(40);
+    const { env, stores } = await envFor({ "manifest.json": enc(MANIFEST), "plugin.js": enc(PLUGIN) });
+    const fetch = vi.fn((url: string) => url.includes("/refs/tags/") ? Promise.resolve(res(enc("hostile replacement"))) : env.fetch(url));
+    const result = await installModFromRepo(discovered(FILES, { sha }), null, { ...env, fetch }, CURATED);
+    expect(result.ok).toBe(true);
+    expect(fetch.mock.calls.map(([url]) => url)).toEqual(FILES.map(({ path }) => `https://raw.githubusercontent.com/${discovered(FILES).repo}/${sha}/${path}`));
+    expect(stores.get(STORE_MODS)?.get("demo/plugin.js")).toEqual(enc(PLUGIN));
+    expect(storedMeta(stores, "demo")?.["sha"]).toBe(sha);
+  });
+
+  it("accepts bytes matching the discovery Git blob hash", async () => {
+    const bytes = enc(MANIFEST);
+    const prefix = enc(`blob ${bytes.length}\0`);
+    const blob = new Uint8Array(prefix.length + bytes.length);
+    blob.set(prefix); blob.set(bytes, prefix.length);
+    const digest = await subtle.digest("SHA-1", blob);
+    const blobSha = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    const { env } = await envFor({ "manifest.json": bytes });
+    expect((await installModFromRepo(discovered([{ kind: "file", path: "manifest.json", blobSha }]), null, env, CURATED)).ok).toBe(true);
+  });
+
+  it("refuses a malformed discovery file hash without staging bytes", async () => {
+    const { env, stores } = await envFor({ "manifest.json": enc(MANIFEST) });
+    const downloaded = vi.fn();
+    const payload: PayloadEntry[] = [{ kind: "file", path: "manifest.json", blobSha: "not-a-hash" }];
+    const result = await installModFromRepo(discovered(payload), null, { ...env, downloaded }, CURATED);
+    expect(result).toMatchObject({ ok: false, problem: expect.stringMatching(/damaged entry for/) });
+    expect(downloaded).not.toHaveBeenCalled();
+    expect(stores.get(STORE_MODS)?.size ?? 0).toBe(0);
+  });
+
+  it.each(["file", "archive"] as const)("refuses a mismatched discovery hash for a %s before storage", async (kind) => {
+    const { env, stores } = await envFor({ "manifest.json": enc(MANIFEST) });
+    const downloaded = vi.fn();
+    const payload = [{ kind, path: "manifest.json", blobSha: "0".repeat(40) }];
+    const result = await installModFromRepo(discovered(payload), null, { ...env, downloaded }, CURATED);
+    expect(result).toMatchObject({ ok: false, problem: expect.stringMatching(/does not match the file list GitHub gave/) });
+    expect(downloaded).not.toHaveBeenCalled();
+    expect(stores.get(STORE_MODS)?.size ?? 0).toBe(0);
   });
 
   it("pins the SHA the tag resolved to, when discovery found one", async () => {
@@ -2293,7 +2364,7 @@ function discovered(
     payload,
     bytes: 0,
     guessedPayload: false,
-    sha: null,
+    sha: "a".repeat(40),
     ...over,
   };
 }
@@ -2483,7 +2554,7 @@ describe("installModFromRepo: what lands, with no digest to check it against", (
     if (!r.ok) expect(r.problem).toMatch(/gone\.js: not found at this tag/u);
   });
 
-  it("fetches refs/tags/<tag>, so a same-named BRANCH cannot be served instead", async () => {
+  it("fetches the recorded commit, so a moved tag cannot be served instead", async () => {
     const asked: string[] = [];
     const { env } = await envFor({ "manifest.json": enc(MANIFEST) });
     await installModFromRepo(
@@ -2493,7 +2564,7 @@ describe("installModFromRepo: what lands, with no digest to check it against", (
       CURATED,
     );
     expect(asked[0]).toBe(
-      "https://raw.githubusercontent.com/neostryder/neo-angband-mod-demo/refs/tags/v1.0.0/manifest.json",
+      `https://raw.githubusercontent.com/neostryder/neo-angband-mod-demo/${"a".repeat(40)}/manifest.json`,
     );
   });
 

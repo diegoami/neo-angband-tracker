@@ -22,6 +22,7 @@ import { RawFsHost, rawFsOverTransport } from "@rpgm-tools/neo-angband-core";
 import { consentBinding, onModConsentChange } from "./mod-consent-binding";
 import { modPayloadDigest } from "./mod-code-snapshot";
 import { defaultModStore } from "./mod-store";
+import { modCompartmentsEnabled } from "./mod-lockdown";
 
 export interface DesktopConsentBridge {
   consent?(decision: unknown): Promise<unknown>;
@@ -44,13 +45,21 @@ interface InstallationState {
 
 const installations = new Map<DesktopConsentBridge, Map<string, InstallationState>>();
 
+function withMeasuredIdentity(id: string, digest: string, decision: Record<string, unknown>): Record<string, unknown> {
+  if (!modCompartmentsEnabled) return decision;
+  const desktop = (globalThis as { neoDesktop?: { useMeasuredMod?(modId: string, digest: string, cleanupOnly?: boolean): string | null } }).neoDesktop;
+  const measuredToken = desktop?.useMeasuredMod?.(id, digest, decision["release"] === true || decision["revoke"] === true);
+  return typeof measuredToken === "string" ? { ...decision, measuredToken } : decision;
+}
+
 onModConsentChange((id) => {
   for (const [bridge, records] of installations) {
     const record = records.get(id);
     if (!record) continue;
     record.epoch.valid = false;
     records.delete(id);
-    void bridge.consent?.({ modId: id, digest: record.digest, revoke: true }).catch(() => undefined);
+    void bridge.consent?.(withMeasuredIdentity(id, record.digest, { modId: id, digest: record.digest,
+      ...(consentBinding(id) !== record.binding ? { release: true } : { revoke: true }) })).catch(() => undefined);
   }
 });
 
@@ -63,7 +72,7 @@ function installationAnswer(answer: unknown): DesktopInstallation | null {
 }
 
 /** Page decisions are proposals until the main process confirms them natively. */
-export async function desktopInstallation(id: string, bridge: DesktopConsentBridge, destinations: readonly string[] = []): Promise<DesktopInstallation | null> {
+export async function desktopInstallation(id: string, bridge: DesktopConsentBridge, destinations: readonly string[] = [], quiet = false): Promise<DesktopInstallation | null> {
   const binding = consentBinding(id);
   const digest = modPayloadDigest(id);
   const grants = defaultModStore().getConsent(id).filter((cap) => cap === "backup:folder" || cap.startsWith("network:")).sort();
@@ -85,24 +94,38 @@ export async function desktopInstallation(id: string, bridge: DesktopConsentBrid
     try {
       const previous = await prior?.result;
       if (!epoch.valid) return null;
-      const answer = installationAnswer(await bridge.consent!({ modId: id, digest, grants, destinations: hosts,
-        ...(previous ? { installation: previous.installation } : {}) }));
+      const answer = installationAnswer(await bridge.consent!(withMeasuredIdentity(id, digest, { modId: id, digest, grants, destinations: hosts,
+        ...(quiet ? { quiet: true } : {}),
+        ...(previous ? { installation: previous.installation } : {}) })));
       if (!epoch.valid || consentBinding(id) !== binding || modPayloadDigest(id) !== digest) {
-        if (answer) await bridge.consent!({ modId: id, digest, revoke: true });
+        if (answer) await bridge.consent!(withMeasuredIdentity(id, digest, { modId: id, digest, release: true }));
         return null;
       }
+      if (!answer && quiet && records.get(id) === state) records.delete(id);
       return answer?.modId === id && answer.digest === digest ? answer : null;
     } catch { return null; }
   })();
   return state.result;
 }
 
-export function desktopHostInstallation(purpose: string, bridge: DesktopConsentBridge): () => Promise<DesktopInstallation | null> {
+/**
+ * The host's own installation handle for one purpose. A `quiet` request comes from
+ * a query that must never open a dialog: the main process refuses it unless the
+ * player already chose a folder, and a refused quiet request is not remembered, so
+ * a later `choose()` can still ask. A granted answer is kept for the session.
+ */
+export function desktopHostInstallation(purpose: string, bridge: DesktopConsentBridge): (quiet?: boolean) => Promise<DesktopInstallation | null> {
   let result: Promise<DesktopInstallation | null> | undefined;
-  return () => result ??= (async () => {
-    try { return installationAnswer(await bridge.consent?.({ hostPurpose: purpose })); }
-    catch { return null; }
-  })();
+  return (quiet = false) => {
+    if (result) return result;
+    const attempt = (async () => {
+      try { return installationAnswer(await bridge.consent?.(quiet ? { hostPurpose: purpose, quiet: true } : { hostPurpose: purpose })); }
+      catch { return null; }
+    })();
+    if (!quiet) result = attempt;
+    else void attempt.then((answer) => { if (answer && !result) result = attempt; });
+    return attempt;
+  };
 }
 
 /**

@@ -36,7 +36,7 @@ export function installModWorkerBootstrap(
   type Pending = { readonly epoch: number; resolve(value: unknown): void; reject(reason: Error): void };
   type Listener = (payload: unknown) => void;
   type BackupFile = { readonly id: string; readonly name: string; readonly size: number };
-  const NOTIFY = ["optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"];
+  const NOTIFY = ["birthOptionHighlight", "optionsChanged", "abilityGained", "monsterBecameVisible", "artifactIdentified"];
   let id: string | null = null;
   let epoch = 0;
   let meta: WorkerMeta | null = null;
@@ -231,10 +231,10 @@ export function installModWorkerBootstrap(
           return call("ui.mount", [panel, callbackId, dismissId]);
         },
         patch: method("ui.patch"),
-        commands: { register: (id: string, verb: string, run: (args: { dir?: number }) => void, options?: { direction?: boolean }) => {
+        commands: { register: (id: string, verb: string, run: (args: { dir?: number }) => void, options?: { direction?: boolean; turn?: boolean; hostOperation?: string }) => {
           const callbackId = ++nextCallback;
           callbacks.set(callbackId, (_action: string, value?: string | boolean) => run(typeof value === "string" && /^[1-9]$/.test(value) ? { dir: Number(value) } : {}));
-          return call("ui.commands.register", [id, verb, callbackId, options?.direction === true ? { direction: true } : null]);
+          return call("ui.commands.register", [id, verb, callbackId, options ? { ...(options.direction === true ? { direction: true } : {}), ...(options.turn === true ? { turn: true } : {}), ...(options.hostOperation === undefined ? {} : { hostOperation: options.hostOperation }) } : null]);
         } },
         gameMenu: { register: (action: string, label: string, run: () => void) => {
           const callbackId = ++nextCallback;
@@ -308,7 +308,7 @@ export function installModWorkerBootstrap(
   };
 
   const summarize = (d: Api2ModDefinition, m: WorkerMeta): WorkerDefinitionSummary => {
-    const context = freeze({ id: m.id, flags: { ...m.flags } });
+    const context = freeze({ id: m.id, flags: { ...m.flags }, settings: { ...m.settings } });
     const hooks = (d.hooks?.(context) ?? {}) as Record<string, unknown>;
     declared = {};
     const misplaced: string[] = [];

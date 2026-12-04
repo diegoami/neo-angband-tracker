@@ -18,6 +18,8 @@ import { WorkerGameplay, type WorkerGameplayHost } from "./mod-worker/gameplay";
 import { gameplayIntent } from "./mod-gameplay-intents";
 import {
   AgentCapabilityError,
+  classicSearchAction,
+  toggleClassicSearchAction,
   ContentIdResolver,
   wizCreateObj,
   wizSummonNamed,
@@ -34,6 +36,9 @@ import {
   RSF,
   storeKnowledge,
   knownLoadoutSimulation,
+  rememberedStoreItem,
+  requireLoadoutReads,
+  simulateLoadout,
   squareIsSeen,
   trueMonsterViews,
   tokenIsCurrent,
@@ -512,10 +517,12 @@ export function createApi2Host(ctx: ModPluginContext, options: Api2HostOptions):
   let choosingTitle = false;
   const ownedCommands = new Set<string>();
   const ownedMenuActions = new Set<string>();
-  const playerAction = <T extends unknown[]>(run: (...args: T) => unknown) => (...args: T): void => {
+  /* Returns the callback's own result, so a title action that awaits
+   * title.choose holds the title screen until the choice resolves. */
+  const playerAction = <T extends unknown[], R>(run: (...args: T) => R) => (...args: T): R => {
     actionBudget = 8;
     actionUntil = Date.now() + 1000;
-    void run(...args);
+    return run(...args);
   };
   const inputAllowed = (): boolean => {
     if (modPanelsSuspended()) return false;
@@ -823,6 +830,7 @@ export function createApi2Host(ctx: ModPluginContext, options: Api2HostOptions):
         }
         const refs = [...(change.wield ?? []), ...(change.wieldAt ?? []).map((entry) => entry.item),
           ...(change.carry ?? []).map((entry) => entry.item)];
+        const fromMemory: typeof refs = [];
         for (const ref of refs) {
           const domain = ref.from === "store" ? "stores" : ref.from === "floor" ? "floor" : "inventory";
           if (!readable(domain)) return api2NotGranted(`state:${domain}.read`);
@@ -830,10 +838,17 @@ export function createApi2Host(ctx: ModPluginContext, options: Api2HostOptions):
             return api2Refused("unobserved-item", "the floor item is not currently seen");
           }
           if (ref.from === "store" && state.chunk.feat(state.actor.grid) !== state.stores?.[ref.store]?.feat) {
-            return api2Refused("unobserved-item", "the store item is not currently seen");
+            if (!rememberedStoreItem(state, ref.store, ref.index)) return api2Refused("unobserved-item", "the store item has no observed stock snapshot");
+            fromMemory.push(ref);
           }
         }
-        const simulation = createAgentView(state, undefined, viewDeps(state), { has: granted }).simulateLoadout?.(structuredClone(change));
+        requireLoadoutReads({ has: granted }, refs, "simulateLoadout");
+        const simulation = simulateLoadout(state, structuredClone(change), {
+          viewDeps: viewDeps(state), includeSpells: readable("spells"),
+          storeItem: (store, index) => state.chunk.feat(state.actor.grid) === state.stores?.[store]?.feat
+            ? state.stores?.[store]?.stock[index] ?? null : rememberedStoreItem(state, store, index),
+        });
+        if (simulation && fromMemory.length) Object.assign(simulation, { fromMemory });
         return simulation ? api2Ok(data(knownLoadoutSimulation(state, simulation, ctx.character?.key() ?? null)) as import("@rpgm-tools/neo-angband-mod-sdk").LoadoutSimulation) : api2Unavailable("the game has no loadout calculation");
       }),
       isCurrent: (token) => withState((state) => api2Ok(tokenIsCurrent(state, token))),
@@ -1042,9 +1057,21 @@ export function createApi2Host(ctx: ModPluginContext, options: Api2HostOptions):
           const commands = options.commands ?? commandHost;
           if (!commands) return api2Unavailable("this front end installs no mod commands");
           if (commands.registry.has(id)) return api2Refused("command-taken", `command "${id}" is already registered`);
+          const hostOperation = commandOptions?.hostOperation;
+          if (hostOperation !== undefined) {
+            if (!granted("registry:command")) return api2NotGranted("registry:command");
+            if (hostOperation !== "classic-search" && hostOperation !== "toggle-classic-search") {
+              return api2Refused("bad-command", 'hostOperation is "classic-search" or "toggle-classic-search"');
+            }
+            if (commandOptions?.turn !== true) return api2Refused("bad-command", "hostOperation requires turn: true");
+          }
           const direction = commandOptions?.direction === true;
           const turn = commandOptions?.turn === true;
-          const invoke = (dir?: number): number => {
+          const invoke = (dir?: number, state = ctx.state): number => {
+            if (hostOperation !== undefined) {
+              if (!state || !granted("registry:command")) return 0;
+              return hostOperation === "classic-search" ? classicSearchAction(state) : toggleClassicSearchAction(state);
+            }
             if (publicMod) { actionBudget = 8; actionUntil = Date.now() + 1000; }
             try {
               const result = run(dir === undefined ? {} : { dir });
@@ -1062,7 +1089,7 @@ export function createApi2Host(ctx: ModPluginContext, options: Api2HostOptions):
           const entry: KeymapCommand = { direction, turn, invoke };
           keymapCommands.set(id, entry);
           ownedCommands.add(id);
-          commands.registry.register(id, (_state, cmd) => invoke(cmd?.dir));
+          commands.registry.register(id, (state, cmd) => invoke(cmd?.dir, state));
           commands.verbs?.set(id, verb);
           cleanups.add(() => {
             commands.registry.unregister(id);

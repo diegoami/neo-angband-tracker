@@ -13,6 +13,33 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it, afterEach } from "vitest";
 import { initLaunchArgs, resetLaunchArgs } from "./launch";
+import { runEndLineFor } from "./run-report";
+import { winnerScreen } from "./screens";
+import { screenBodyLines } from "./screen-view";
+
+describe("the end-of-run line", () => {
+  it("uses one plain capped line for the winner and the dump, with no undeclared line", () => {
+    const state = makeTestState(loc(2, 2));
+    state.actor.player.diedFrom = "a test monster";
+    const extras = { messages: ["Last words."], diedFrom: "a test monster" };
+    const before = buildCharacterDump(state, "Fred", extras);
+    expect(runEndLineFor(state, "Fred")).toBeNull();
+    let calls = 0;
+    state.modHooks = { runEndLine: (facts) => {
+      expect(facts).toMatchObject({ outcome: "death", turn: state.turn });
+      calls++;
+      return "A quiet end.\n" + "x".repeat(100);
+    } };
+    const note = runEndLineFor(state, "Fred")!;
+    expect(note).toHaveLength(72);
+    expect(note).not.toMatch(/[\r\n]/u);
+    expect(buildCharacterDump(state, "Fred", extras)).toContain(`Killed by a test monster.\n${note}\n`);
+    expect(screenBodyLines(winnerScreen(note), 80).map((line) => line.text).join("\n")).toContain(note);
+    expect(calls).toBe(1);
+    delete state.modHooks;
+    expect(buildCharacterDump(state, "Fred", extras)).toBe(before);
+  });
+});
 import {
   loc,
   Rng,
@@ -32,6 +59,7 @@ import {
   COLOUR_L_BLUE,
   COLOUR_YELLOW,
   NOSCORE,
+  OptionState,
 } from "@rpgm-tools/neo-angband-core";
 import type {
   GameState,
@@ -444,6 +472,15 @@ describe("showCharacterSheet offers the sheet to a presenter", () => {
     return { seen, host: () => held, dismiss: () => done() };
   }
 
+  it("shows the saved randart size and its mod on the character sheet", async () => {
+    const { state, term } = setup();
+    const rec = record(true);
+    const open = showCharacterSheet(term, state, "Fred", { randartSetSize: { multiplier: 2, modId: "qol" } });
+    expect(JSON.stringify(rec.seen[0]!.blocks)).toContain("Random artifact set: 2x (mod: qol)");
+    rec.dismiss();
+    await open;
+  });
+
   it("hands over the view and its actions, and never paints the terminal", async () => {
     const { state, term } = setup();
     const rec = record(true);
@@ -492,6 +529,14 @@ describe("showCharacterSheet offers the sheet to a presenter", () => {
     expect(await rec.host()!.invoke("page-next")).toBeUndefined();
     rec.dismiss();
     await open;
+  });
+
+  it("keeps the randart size label clear of the wide sheet panels", () => {
+    const { state, term } = setup();
+    record(false);
+    void showCharacterSheet(term, state, "Fred", { randartSetSize: { multiplier: 2, modId: "qol" } });
+    expect(term.snapshot()[8]).toContain("Random artifact set: 2x (mod: qol)");
+    expect(term.snapshot()[1]).toContain("Name");
   });
 
   it("paints its own sheet when the presenter declines", () => {
@@ -1336,6 +1381,12 @@ describe("showCharacterSheet: RNG invariance (pure display)", () => {
  * a vanilla dump is byte-for-byte what it was before this existed.
  * ------------------------------------------------------------------ */
 describe("character dump - enabled mods", () => {
+  it("names the mod that selected the saved random artifact set size", () => {
+    const state = makeTestState(loc(2, 2));
+    state.options = new OptionState({ overrides: { birth_randarts: true } });
+    const text = buildCharacterDump(state, "Fred", { seedRandart: 378, randartSetSize: { multiplier: 2, modId: "qol" } });
+    expect(text).toContain("Random artifact set: 2x (mod: qol)");
+  });
   const dumpOf = (mods?: readonly { id: string; version: string }[]): string =>
     buildCharacterDump(makeTestState(loc(2, 2)), "Fred", mods ? { mods } : {});
 

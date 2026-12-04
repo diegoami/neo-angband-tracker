@@ -24,6 +24,67 @@ import type { FileType, HostDir, RawFs, WriteOutcome } from "@rpgm-tools/neo-ang
 import { RawFsHost } from "@rpgm-tools/neo-angband-core/host";
 
 /**
+ * Physical containment under a trusted anchor: no component below `root` may be a
+ * link, and a written file may not be hard-linked.
+ *
+ * `root` itself and everything above it are chosen by the player or the operating
+ * system, not by a mod, so they may be links: a profile moved with a junction,
+ * `/home` linked to `/var/home` on Fedora Atomic, `/var` on macOS, or a `mods/`
+ * folder an external mod manager deployed as a junction. Refusing those would
+ * stop the game reading its own files without stopping any attack, since a link
+ * planted below the anchor is still refused.
+ */
+export function plainPath(root: string, target: string, allowMissing = false, writing = false): fs.Stats | null {
+  const base = path.resolve(root);
+  const full = path.resolve(target);
+  const relative = path.relative(base, full);
+  if (relative === ".." || relative.startsWith(".." + path.sep) || path.isAbsolute(relative)) throw new Error("refused");
+  let current: string;
+  let stat: fs.Stats;
+  try {
+    stat = fs.statSync(base);
+    current = fs.realpathSync(base);
+  } catch (error) {
+    if (allowMissing && (error as NodeJS.ErrnoException).code === "ENOENT") return null;
+    throw error;
+  }
+  if (!stat.isDirectory()) throw new Error("refused");
+  for (const part of relative.split(path.sep).filter(Boolean)) {
+    current = path.join(current, part);
+    try {
+      stat = fs.lstatSync(current);
+    } catch (error) {
+      if (allowMissing && (error as NodeJS.ErrnoException).code === "ENOENT") return null;
+      throw error;
+    }
+    if (stat.isSymbolicLink() || (!stat.isDirectory() && (!stat.isFile() || writing && stat.nlink > 1))) throw new Error("refused");
+    if (path.relative(current, fs.realpathSync(current)) !== "") throw new Error("refused");
+  }
+  return stat;
+}
+
+/** Nontruncating opens let identity checks precede every byte change. */
+export function openPlainFile(root: string, target: string, flags: number): number {
+  const directory = plainPath(root, root);
+  const writing = (flags & (fs.constants.O_WRONLY | fs.constants.O_RDWR)) !== 0;
+  const initial = plainPath(root, target, (flags & fs.constants.O_CREAT) !== 0, writing);
+  if (!directory?.isDirectory() || initial && !initial.isFile()) throw new Error("refused");
+  const fd = fs.openSync(target, flags | (fs.constants.O_NOFOLLOW ?? 0), 0o600);
+  try {
+    const after = plainPath(root, root);
+    const named = plainPath(root, target, false, writing);
+    const opened = fs.fstatSync(fd);
+    if (!after || directory.dev !== after.dev || directory.ino !== after.ino || !named ||
+        !opened.isFile() || writing && opened.nlink !== 1 || named.dev !== opened.dev || named.ino !== opened.ino ||
+        initial && (initial.dev !== opened.dev || initial.ino !== opened.ino)) throw new Error("refused");
+    return fd;
+  } catch (error) {
+    fs.closeSync(fd);
+    throw error;
+  }
+}
+
+/**
  * node:fs as a RawFs. Every method reports failure by return value, the way
  * z-file.c does - file_open returns NULL rather than dying - so a read-only
  * base directory is a legitimate host state rather than a crash.
@@ -68,10 +129,22 @@ export class NodeRawFs implements RawFs {
    */
   private ensureRoot(dir: HostDir): void {
     try {
+      plainPath(this.anchor(dir), this.root(dir), true);
       fs.mkdirSync(this.root(dir), { recursive: true });
+      plainPath(this.anchor(dir), this.root(dir));
     } catch {
       /* reported by the write that needed it */
     }
+  }
+
+  /**
+   * Where physical containment starts for a directory (see plainPath): the
+   * override the player set, else the base, so base/<dir> itself must be a plain
+   * folder while the base and its ancestors may be links.
+   */
+  private anchor(dir: HostDir): string {
+    const over = this.overrides[dir];
+    return over !== undefined && over !== "" ? path.resolve(over) : path.resolve(this.base);
   }
 
   /** ANGBAND_DIR_x itself: the override if there is one, else base/<dir>. */
@@ -85,11 +158,16 @@ export class NodeRawFs implements RawFs {
    * contract implies: a name that escapes its directory resolves to null and
    * every caller then reports failure.
    */
-  private full(dir: HostDir, name: string): string | null {
+  private full(dir: HostDir, name: string, writing = false): string | null {
     const root = this.root(dir);
     const full = path.resolve(root, name);
     if (full !== root && !full.startsWith(root + path.sep)) return null;
-    return full;
+    try {
+      plainPath(this.anchor(dir), full, true, writing);
+      return full;
+    } catch {
+      return null;
+    }
   }
 
   displayPath(dir: HostDir, name: string): string {
@@ -110,7 +188,12 @@ export class NodeRawFs implements RawFs {
     const p = this.full(dir, name);
     if (p === null) return null;
     try {
-      return fs.readFileSync(p, "utf8");
+      const fd = openPlainFile(this.anchor(dir), p, fs.constants.O_RDONLY);
+      try {
+        return fs.readFileSync(fd, "utf8");
+      } finally {
+        fs.closeSync(fd);
+      }
     } catch {
       return null;
     }
@@ -127,7 +210,7 @@ export class NodeRawFs implements RawFs {
      * the Mac front end ever set (it stamped a type/creator code). Accepted and
      * unused rather than dropped from the signature, so the seam stays visible. */
     void _ftype;
-    const p = this.full(dir, name);
+    const p = this.full(dir, name, true);
     if (p === null) return "create-failed";
     /* file_open's directory, made now rather than at startup - see the
      * constructor. `rename` needs no such thing: it moves a file that is already
@@ -136,11 +219,14 @@ export class NodeRawFs implements RawFs {
     this.ensureRoot(dir);
     let fd: number | undefined;
     try {
-      fd = fs.openSync(p, append ? "a" : "w");
+      const existing = plainPath(this.anchor(dir), p, true, true);
+      const flags = fs.constants.O_WRONLY | (existing ? 0 : fs.constants.O_CREAT | fs.constants.O_EXCL) | (append ? fs.constants.O_APPEND : 0);
+      fd = openPlainFile(this.anchor(dir), p, flags);
     } catch {
       return "create-failed";
     }
     try {
+      if (!append) fs.ftruncateSync(fd, 0);
       fs.writeFileSync(fd, text, "utf8");
     } catch {
       /* The bytes did not all land - upstream's file_close failure. */
@@ -162,7 +248,7 @@ export class NodeRawFs implements RawFs {
   }
 
   unlink(dir: HostDir, name: string): boolean {
-    const p = this.full(dir, name);
+    const p = this.full(dir, name, true);
     if (p === null) return false;
     try {
       fs.unlinkSync(p);
@@ -173,8 +259,8 @@ export class NodeRawFs implements RawFs {
   }
 
   rename(dir: HostDir, from: string, to: string): boolean {
-    const a = this.full(dir, from);
-    const b = this.full(dir, to);
+    const a = this.full(dir, from, true);
+    const b = this.full(dir, to, true);
     if (a === null || b === null) return false;
     try {
       fs.renameSync(a, b);
@@ -196,9 +282,10 @@ export class NodeRawFs implements RawFs {
 
   listFiles(dir: HostDir): string[] {
     try {
+      plainPath(this.anchor(dir), this.root(dir));
       return fs
         .readdirSync(this.root(dir), { withFileTypes: true })
-        .filter((e) => e.isFile())
+        .filter((e) => e.isFile() && this.full(dir, e.name) !== null)
         .map((e) => e.name)
         .sort((a, b) => a.localeCompare(b));
     } catch {

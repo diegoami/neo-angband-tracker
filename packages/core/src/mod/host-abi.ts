@@ -604,7 +604,7 @@ export interface ModPluginContext {
   readonly title?: ModTitle;
   /** Manage player profiles after declaring `profiles:manage`. */
   readonly profiles?: ModProfiles;
-  /** True when this mod's controller was requested for the new character. */
+  /** True if the character has NOSCORE.BORG or this mod has a pending controller handoff. */
   readonly controllerArmed?: boolean;
   /**
    * The attached character, under `state:player.read`. `key()` is its stable host
@@ -2263,9 +2263,11 @@ export interface TerminalGround {
 export type PayloadEntry = {
   readonly kind: "file";
   readonly path: string;
+  readonly blobSha?: string;
 } | {
   readonly kind: "archive";
   readonly path: string;
+  readonly blobSha?: string;
 };
 
 /**
@@ -2405,8 +2407,8 @@ export interface DiscoveredMod {
   readonly guessedPayload: boolean;
   /**
    * The commit `tag` resolves to right now, or null when it could not be
-   * learned - the tags call failed (a pinned tag still installs on that
-   * failure; see the try/catch below) or the API's own entry had no SHA.
+   * learned because the tags call failed or the API entry had no SHA.
+   * Discovery can show the row, but installation requires this commit.
    *
    * THIS IS THE VALUE AN INSTALL PINS. `installModFromRepo` (mod-install.ts)
    * carries it straight into `InstalledModMeta.sha`, so an install records not

@@ -224,7 +224,7 @@ export async function showTextScreen(
   if (isCoreDrawn(built.id)) {
     const restore = suspendModPanels();
     try {
-      return await showViewOnTerminal(term, built.title, screenBodyLines(built, term.size().cols), built.footer, roguelike);
+      return await showViewOnTerminal(term, built.title, coreDrawnBodyLines(built, term.size().cols), built.footer, roguelike);
     } finally {
       restore();
     }
@@ -249,6 +249,54 @@ export async function showTextScreen(
     view.footer,
     roguelike,
   );
+}
+
+/**
+ * A Core-drawn screen's rows, every one inside what the terminal shows
+ * (neostryder/neo-angband#481).
+ *
+ * The painter below keeps the rightmost cell free, so a row is shown to
+ * `cols - 1` and anything past that is cut. Prose blocks were wrapped to the
+ * full `cols`, and `lines` rows - the consent notices are mostly those - were
+ * not wrapped at all, so the end of a long sentence or permission line was cut
+ * off mid-word: on the questions that decide what a mod may do, the part a
+ * player most needs to read. These screens are the port's own, not upstream's
+ * pictures, so here every block wraps to the painted width and a long plain row
+ * breaks at spaces, keeping its indent, with a bullet's text hung under itself.
+ */
+export function coreDrawnBodyLines(view: ScreenView, cols: number): ScreenLine[] {
+  const width = Math.max(1, cols - 1);
+  return screenBodyLines(view, width).flatMap((line) => fitLine(line, width));
+}
+
+function fitLine(line: ScreenLine, width: number): ScreenLine[] {
+  if (line.runs !== undefined || line.text.length <= width) return [line];
+  const lead = /^ */u.exec(line.text)?.[0] ?? "";
+  const hang = lead + (/^- /u.test(line.text.slice(lead.length)) ? "  " : "");
+  const out: string[] = [];
+  let current = lead;
+  let fresh = true;
+  for (const word of line.text.slice(lead.length).split(/ +/u).filter((w) => w !== "")) {
+    if (!fresh && current.length + 1 + word.length <= width) {
+      current += ` ${word}`;
+      continue;
+    }
+    if (!fresh) {
+      out.push(current);
+      current = hang;
+    }
+    let rest = word;
+    while (current.length + rest.length > width && width > current.length) {
+      const room = width - current.length;
+      out.push(current + rest.slice(0, room));
+      rest = rest.slice(room);
+      current = hang;
+    }
+    current += rest;
+    fresh = false;
+  }
+  out.push(current);
+  return out.map((text) => ({ ...line, text }));
 }
 
 /**
@@ -1864,6 +1912,8 @@ export interface MenuItem extends Omit<MenuTransformRow, "id" | "semantic"> {
  * ESC exits.
  */
 export interface SelectMenuOptions {
+  /** The caller must close its host modal before running a mod's action. */
+  onModAction?: (run: () => Promise<void>) => void;
   /** Keep a destructive host confirmation on the host's own menu. */
   hostOnly?: boolean;
   /** Spell values supplied by bookSpellMenu, the same source as the visible rows. */
@@ -2127,7 +2177,7 @@ export function selectFromMenu(
           if (pickedId === null) return null;
           const source = originalIndex.get(pickedId);
           if (source !== undefined) return source;
-          if (await menuRegistry.runAction(id, pickedId)) return MENU_ACTION;
+          if (await menuRegistry.runAction(id, pickedId, extra.onModAction)) return MENU_ACTION;
         }
       })();
     }
@@ -2375,11 +2425,10 @@ export function selectFromMenu(
        * to occupy the same ordinal slot. */
       const source = originalIndex.get(it.id ?? "");
       if (source === undefined) {
-        /* This starts synchronously inside the menu-selection gesture. That is
-         * what lets a callback ask the browser for a folder before the gesture
-         * expires; it is awaited only to keep this modal from leaking input. */
+        /* The caller can defer the action until its host modal closes, so a
+         * panel opened by the action does not inherit the modal's suspension. */
         actionRunning = true;
-        void menuRegistry.runAction(id, it.id ?? "").then((ran) => {
+        void menuRegistry.runAction(id, it.id ?? "", extra?.onModAction).then((ran) => {
           if (ran) finish(MENU_ACTION);
           else actionRunning = false;
         });
@@ -2720,7 +2769,7 @@ async function askThroughPresenter(deps: {
        * it is said out loud, because a presenter cannot see why nothing
        * happened. */
       if (source === undefined) {
-        if (await menuRegistry.runAction(question.id, row.id ?? "")) return MENU_ACTION;
+        if (await menuRegistry.runAction(question.id, row.id ?? "", extra?.onModAction)) return MENU_ACTION;
         return refuse(`"${answer.choice}", which no game action stands behind`);
       }
       return source;

@@ -90,7 +90,10 @@ describe("composeModHooks: nothing in, nothing out", () => {
     expect(composed?.walkBlockedByDiggable).toBeUndefined();
     expect(composed?.objectListTiebreak).toBeUndefined();
     expect(composed?.projectionRadius).toBeUndefined();
+    expect(composed?.trapAllocation).toBeUndefined();
     expect(composed?.shapeLearnObviousFlagsDirectly).toBeUndefined();
+    expect(composed?.cursedLightRadius).toBeUndefined();
+    expect(composed?.completeRestEffects).toBeUndefined();
     expect(composed?.monsterBecameVisible).toBeUndefined();
     expect(composed?.artifactIdentified).toBeUndefined();
     expect(composed?.screenText).toBeUndefined();
@@ -453,6 +456,68 @@ describe("any-hooks are disjunctive", () => {
     ]);
     expect(composed?.shapeLearnObviousFlagsDirectly?.()).toBe(false);
   });
+
+  it("cursedLightRadius: one mod asking is enough", () => {
+    const composed = composeModHooks([
+      { cursedLightRadius: () => false },
+      { cursedLightRadius: () => true },
+    ]);
+    expect(composed?.cursedLightRadius?.()).toBe(true);
+  });
+
+  it("cursedLightRadius: preserves selectors and lets true suppress every curse", () => {
+    const selector = { marker: "LIGHT_CURSE" as const };
+    const selected = { cursedLightRadius: () => selector };
+    expect(composeModHooks([selected, { cursedLightRadius: () => false }])?.cursedLightRadius?.()).toEqual(selector);
+    expect(composeModHooks([{ cursedLightRadius: () => false }, selected])?.cursedLightRadius?.()).toEqual(selector);
+    expect(composeModHooks([selected, { cursedLightRadius: () => true }])?.cursedLightRadius?.()).toBe(true);
+    expect(composeModHooks([{ cursedLightRadius: () => true }, selected])?.cursedLightRadius?.()).toBe(true);
+    expect(guardModHooks(selected, () => undefined).cursedLightRadius?.()).toEqual(selector);
+  });
+
+  it("cursedLightRadius: nobody asking leaves a cursed light shining", () => {
+    const composed = composeModHooks([
+      { cursedLightRadius: () => false },
+      { cursedLightRadius: () => false },
+    ]);
+    expect(composed?.cursedLightRadius?.()).toBe(false);
+  });
+});
+
+describe("completeRestEffects is last-answer", () => {
+  it("uses the later mod's list and skips an earlier one", () => {
+    const seen: string[] = [];
+    const composed = composeModHooks([
+      {
+        completeRestEffects: () => {
+          seen.push("early");
+          return ["SLOW"];
+        },
+      },
+      {
+        completeRestEffects: () => {
+          seen.push("late");
+          return ["AMNESIA"];
+        },
+      },
+    ]);
+    expect(composed?.completeRestEffects?.()).toEqual(["AMNESIA"]);
+    expect(seen).toEqual(["late"]);
+  });
+
+  it("keeps an empty list, and a null from the later mod falls through", () => {
+    const empty = composeModHooks([
+      { completeRestEffects: () => ["SLOW"] },
+      { completeRestEffects: () => [] },
+    ]);
+    expect(empty?.completeRestEffects?.()).toEqual([]);
+
+    const decline = composeModHooks([
+      { completeRestEffects: () => ["SLOW"] },
+      { completeRestEffects: () => null },
+    ]);
+    expect(decline?.completeRestEffects?.()).toEqual(["SLOW"]);
+  });
 });
 
 describe("notification hooks are observed by every contributor", () => {
@@ -591,6 +656,91 @@ describe("MOD_HOOK_FOLDS describes what composeModHooks actually does", () => {
   }
 
   const PROBES: Record<keyof ModHooks, Probe> = {
+    loadRehydration: {
+      yes: (log, tag) => ({ loadRehydration: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ loadRehydration: () => { log.push(tag); return false; } }),
+      run: (h) => h.loadRehydration?.(),
+    },
+    experienceUpdates: {
+      yes: (log, tag) => ({ experienceUpdates: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ experienceUpdates: () => { log.push(tag); return false; } }),
+      run: (h) => h.experienceUpdates?.(),
+    },
+    flagIntersectionResult: {
+      yes: (log, tag) => ({ flagIntersectionResult: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ flagIntersectionResult: () => { log.push(tag); return false; } }),
+      run: (h) => h.flagIntersectionResult?.(),
+    },
+    helpText: {
+      yes: (log, tag) => ({ helpText: (text) => { log.push(tag); return text + tag; } }),
+      no: (log, tag) => ({ helpText: (text) => { log.push(tag); return text; } }),
+      run: (h) => h.helpText?.("x", { screen: "core:text", kind: "paragraph", index: 0, page: [] }),
+    },
+    birthOptionHighlight: {
+      yes: (log, tag) => ({ birthOptionHighlight: () => { log.push(tag); } }),
+      no: (log, tag) => ({ birthOptionHighlight: () => { log.push(tag); } }),
+      run: (h) => h.birthOptionHighlight?.({ name: "birth_randarts", description: "Random artifacts", value: false, defaultValue: false }),
+    },
+    birthOptionAnnotation: {
+      yes: (log, tag) => ({ birthOptionAnnotation: () => { log.push(tag); return { mark: tag }; } }),
+      no: (log, tag) => ({ birthOptionAnnotation: () => { log.push(tag); return null; } }),
+      run: (h) => h.birthOptionAnnotation?.({ name: "birth_randarts", description: "Random artifacts", value: false, defaultValue: false }),
+    },
+    birthConfirmOptions: {
+      yes: (log, tag) => ({ birthConfirmOptions: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ birthConfirmOptions: () => { log.push(tag); return false; } }),
+      run: (h) => h.birthConfirmOptions?.({ options: [] }),
+    },
+    birthConfirmNote: {
+      yes: (log, tag) => ({ birthConfirmNote: () => { log.push(tag); return tag; } }),
+      no: (log, tag) => ({ birthConfirmNote: () => { log.push(tag); return null; } }),
+      run: (h) => h.birthConfirmNote?.({ name: "Fred", raceName: "Human", className: "Warrior", birthOptions: {} }),
+    },
+    monsterOwnDropThefts: {
+      yes: (log, tag) => ({ monsterOwnDropThefts: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ monsterOwnDropThefts: () => { log.push(tag); return false; } }),
+      run: (h) => h.monsterOwnDropThefts?.(),
+    },
+    monsterLoreCompleteness: {
+      yes: (log, tag) => ({ monsterLoreCompleteness: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ monsterLoreCompleteness: () => { log.push(tag); return false; } }),
+      run: (h) => h.monsterLoreCompleteness?.(),
+    },
+    forgetUnlitImpassableTerrain: {
+      yes: (log, tag) => ({ forgetUnlitImpassableTerrain: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ forgetUnlitImpassableTerrain: () => { log.push(tag); return false; } }),
+      run: (h) => h.forgetUnlitImpassableTerrain?.(),
+    },
+    classicSearch: {
+      yes: (log, tag) => ({ classicSearch: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ classicSearch: () => { log.push(tag); return false; } }),
+      run: (h) => h.classicSearch?.(),
+    },
+    statusTerrainFromMemory: {
+      yes: (log, tag) => ({ statusTerrainFromMemory: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ statusTerrainFromMemory: () => { log.push(tag); return false; } }),
+      run: (h) => h.statusTerrainFromMemory?.(),
+    },
+    missileCritFromState: {
+      yes: (log, tag) => ({ missileCritFromState: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ missileCritFromState: () => { log.push(tag); return false; } }),
+      run: (h) => h.missileCritFromState?.(),
+    },
+    forcedDescentStairs: {
+      yes: (log, tag) => ({ forcedDescentStairs: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ forcedDescentStairs: () => { log.push(tag); return false; } }),
+      run: (h) => h.forcedDescentStairs?.(),
+    },
+    forceFromBlastCenter: {
+      yes: (log, tag) => ({ forceFromBlastCenter: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ forceFromBlastCenter: () => { log.push(tag); return false; } }),
+      run: (h) => h.forceFromBlastCenter?.(),
+    },
+    monsterArcheryFrequency: {
+      yes: (log, tag, nth) => ({ monsterArcheryFrequency: () => { log.push(tag); return nth === 1; } }),
+      no: (log, tag) => ({ monsterArcheryFrequency: () => { log.push(tag); return null; } }),
+      run: (h) => h.monsterArcheryFrequency?.(30),
+    },
     newCharacter: {
       yes: (log, tag) => ({
         newCharacter: () => {
@@ -634,6 +784,14 @@ describe("MOD_HOOK_FOLDS describes what composeModHooks actually does", () => {
         },
       }),
       run: (h) => h.objectListTiebreak?.({ dy: 0, dx: 0 }, { dy: 0, dx: 0 }),
+    },
+    trapAllocation: {
+      yes: (log, tag, nth) => ({ trapAllocation: (allocation) => {
+        log.push(tag);
+        return { ...allocation, count: { ...allocation.count, min: allocation.count.min * 10 + nth } };
+      } }),
+      no: (log, tag) => ({ trapAllocation: (allocation) => { log.push(tag); return allocation; } }),
+      run: (h) => h.trapAllocation?.({ kind: "trap-allocation", count: { depthDivisor: 3, min: 2, max: 10, divisor: 5 }, placement: "corridors" }).count.min,
     },
     projectionRadius: {
       /* Deliberately NOT commutative. A contributor that added `nth` would give
@@ -775,6 +933,36 @@ describe("MOD_HOOK_FOLDS describes what composeModHooks actually does", () => {
       }),
       run: (h) => h.shapeLearnObviousFlagsDirectly?.(),
     },
+    cursedLightRadius: {
+      yes: (log, tag) => ({
+        cursedLightRadius: () => {
+          log.push(tag);
+          return true;
+        },
+      }),
+      no: (log, tag) => ({
+        cursedLightRadius: () => {
+          log.push(tag);
+          return false;
+        },
+      }),
+      run: (h) => h.cursedLightRadius?.(),
+    },
+    completeRestEffects: {
+      yes: (log, tag, nth) => ({
+        completeRestEffects: () => {
+          log.push(tag);
+          return nth === 1 ? ["SLOW"] : ["BLIND"];
+        },
+      }),
+      no: (log, tag) => ({
+        completeRestEffects: () => {
+          log.push(tag);
+          return null;
+        },
+      }),
+      run: (h) => h.completeRestEffects?.(),
+    },
     levelRevisited: {
       yes: (log, tag) => ({
         levelRevisited: () => void log.push(tag),
@@ -783,6 +971,16 @@ describe("MOD_HOOK_FOLDS describes what composeModHooks actually does", () => {
         levelRevisited: () => void log.push(tag),
       }),
       run: (h) => h.levelRevisited?.(CHUNK, 19, 50),
+    },
+    messagePauseAfter: {
+      yes: (log, tag) => ({ messagePauseAfter: () => { log.push(tag); return true; } }),
+      no: (log, tag) => ({ messagePauseAfter: () => { log.push(tag); return false; } }),
+      run: (h) => h.messagePauseAfter?.("You feel that"),
+    },
+    runEndLine: {
+      yes: (log, tag) => ({ runEndLine: () => { log.push(tag); return tag; } }),
+      no: (log, tag) => ({ runEndLine: () => { log.push(tag); return null; } }),
+      run: (h) => h.runEndLine?.({ outcome: "death", name: "Fred", turn: 10 }),
     },
     messageText: {
       yes: (log, tag) => ({
@@ -947,6 +1145,10 @@ describe("MOD_HOOK_FOLDS describes what composeModHooks actually does", () => {
 });
 
 describe("guardModHooks: a throwing hook answers with nothing, per hook's meaning", () => {
+  it("declines help reflow when the hook throws", () => {
+    const { hooks } = guarded({ helpText: THROWS });
+    expect(hooks.helpText?.("old prose", { screen: "core:text", kind: "paragraph", index: 0, page: [] })).toBeNull();
+  });
   it("walkBlockedByDiggable declines, so core bumps the wall", () => {
     const { hooks } = guarded({ walkBlockedByDiggable: THROWS });
     expect(hooks.walkBlockedByDiggable?.(STATE, GRID, DEPS)).toBeNull();
@@ -997,9 +1199,34 @@ describe("guardModHooks: a throwing hook answers with nothing, per hook's meanin
     expect(hooks.saveNoiseScent?.()).toBe(false);
   });
 
+  it("statusTerrainFromMemory declines when its provider throws", () => {
+    const { hooks } = guarded({ statusTerrainFromMemory: THROWS });
+    expect(hooks.statusTerrainFromMemory?.()).toBe(false);
+  });
+
+  it("missileCritFromState declines when its provider throws", () => {
+    const { hooks } = guarded({ missileCritFromState: THROWS });
+    expect(hooks.missileCritFromState?.()).toBe(false);
+  });
+
+  it("classicSearch declines when its provider throws", () => {
+    const { hooks } = guarded({ classicSearch: THROWS });
+    expect(hooks.classicSearch?.()).toBe(false);
+  });
+
   it("shapeLearnObviousFlagsDirectly declines, the faithful 4.2.6 gap", () => {
     const { hooks } = guarded({ shapeLearnObviousFlagsDirectly: THROWS });
     expect(hooks.shapeLearnObviousFlagsDirectly?.()).toBe(false);
+  });
+
+  it("cursedLightRadius declines, so a cursed light still shines", () => {
+    const { hooks } = guarded({ cursedLightRadius: THROWS });
+    expect(hooks.cursedLightRadius?.()).toBe(false);
+  });
+
+  it("completeRestEffects declines, so the ten 4.2.6 effects stay", () => {
+    const { hooks } = guarded({ completeRestEffects: THROWS });
+    expect(hooks.completeRestEffects?.()).toBeNull();
   });
 
   it("levelRevisited leaves the frozen level untouched when its observer throws", () => {
@@ -1057,6 +1284,12 @@ describe("guardModHooks: a throwing hook answers with nothing, per hook's meanin
   it("effectIntro writes the introduction core was about to write", () => {
     const { hooks } = guarded({ effectIntro: THROWS });
     expect(hooks.effectIntro?.(INTRO)).toBe("When aimed, it ");
+  });
+
+  it("keeps the original trap allocation when a policy throws", () => {
+    const allocation = { kind: "trap-allocation" as const, count: { depthDivisor: 3, min: 2, max: 10, divisor: 5 }, placement: "corridors" as const };
+    const { hooks } = guarded({ trapAllocation: THROWS });
+    expect(hooks.trapAllocation?.(allocation)).toBe(allocation);
   });
 
   it("projectionRadius returns the radius it was given, not the maximum", () => {
@@ -1178,6 +1411,8 @@ describe("guardModHooks: it wraps, and does not invent", () => {
     expect(hooks.walkBlockedByDiggable).toBeUndefined();
     expect(hooks.objectListTiebreak).toBeUndefined();
     expect(hooks.shapeLearnObviousFlagsDirectly).toBeUndefined();
+    expect(hooks.cursedLightRadius).toBeUndefined();
+    expect(hooks.completeRestEffects).toBeUndefined();
     expect(hooks.monsterBecameVisible).toBeUndefined();
     expect(hooks.artifactIdentified).toBeUndefined();
     expect(hooks.screenText).toBeUndefined();
@@ -1351,4 +1586,22 @@ describe("the modding docs count the hooks MOD_HOOK_FOLDS has", () => {
       `\`ModHooks\` is a closed interface of ${String(total)} members`,
     );
   });
+});
+
+
+it("flagIntersectionResult declines when its provider throws", () => {
+  const { hooks } = guarded({ flagIntersectionResult: THROWS });
+  expect(hooks.flagIntersectionResult?.()).toBe(false);
+});
+
+
+it("experienceUpdates declines when its provider throws", () => {
+  const { hooks } = guarded({ experienceUpdates: THROWS });
+  expect(hooks.experienceUpdates?.()).toBe(false);
+});
+
+
+it("loadRehydration declines when its provider throws", () => {
+  const { hooks } = guarded({ loadRehydration: THROWS });
+  expect(hooks.loadRehydration?.()).toBe(false);
 });

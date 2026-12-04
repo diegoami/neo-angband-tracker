@@ -30,7 +30,7 @@ import {
 import { disturb } from "./player-path.js";
 import { restAction } from "./player-turn.js";
 import { playerRegenHp } from "./loop.js";
-import { playerRestingCompleteSpecial } from "./world.js";
+import { playerRestingCompleteMet, playerRestingCompleteSpecial } from "./world.js";
 
 /**
  * Drive a rest to completion the way processPlayerChecked/runGameLoop would:
@@ -159,6 +159,85 @@ describe("restAction: the REST_ conditional modes", () => {
     state.actor.player.timed[TMD.CUT] = 0;
     playerRestingCompleteSpecial(state);
     expect(playerIsResting(state), "clearing the cut should let REST_COMPLETE end").toBe(false);
+  });
+
+  it("REST_COMPLETE ignores amnesia and scramble, which 4.2.6 does not wait out", () => {
+    const state = makeState();
+    state.actor.player.chp = state.actor.player.mhp;
+    state.actor.player.csp = state.actor.player.msp;
+    state.actor.player.timed[TMD.AMNESIA] = 5;
+    state.actor.player.timed[TMD.SCRAMBLE] = 5;
+    state.resting = { count: REST_COMPLETE, turnsRested: 0 };
+
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state)).toBe(false);
+  });
+
+  it("REST_COMPLETE uses the named effects instead of the ten, and an empty list waits on none", () => {
+    const state = makeState();
+    state.actor.player.chp = state.actor.player.mhp;
+    state.actor.player.csp = state.actor.player.msp;
+    state.actor.player.timed[TMD.CUT] = 5;
+    state.actor.player.timed[TMD.AMNESIA] = 5;
+    state.modHooks = { completeRestEffects: () => ["amnesia", "NOT_A_TIMED"] };
+    state.resting = { count: REST_COMPLETE, turnsRested: 0 };
+
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state), "amnesia is named, so the cut no longer blocks").toBe(true);
+
+    state.actor.player.timed[TMD.AMNESIA] = 0;
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state)).toBe(false);
+
+    state.actor.player.timed[TMD.CUT] = 5;
+    state.modHooks = { completeRestEffects: () => [] };
+    state.resting = { count: REST_COMPLETE, turnsRested: 0 };
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state), "an empty list waits on no timed effect").toBe(false);
+  });
+
+  it("a declining list leaves the ten, and recall still blocks an empty list", () => {
+    const state = makeState();
+    state.actor.player.chp = state.actor.player.mhp;
+    state.actor.player.csp = state.actor.player.msp;
+    state.actor.player.timed[TMD.CUT] = 5;
+    state.modHooks = { completeRestEffects: () => null };
+    state.resting = { count: REST_COMPLETE, turnsRested: 0 };
+
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state)).toBe(true);
+
+    state.actor.player.timed[TMD.CUT] = 0;
+    state.actor.player.wordRecall = 3;
+    state.modHooks = { completeRestEffects: () => [] };
+    playerRestingCompleteSpecial(state);
+    expect(playerIsResting(state)).toBe(true);
+  });
+
+  it("the predicate the web rest command reads follows the named effects", () => {
+    const state = makeState();
+    state.actor.player.chp = state.actor.player.mhp;
+    state.actor.player.csp = state.actor.player.msp;
+    state.actor.player.timed[TMD.CUT] = 5;
+    expect(playerRestingCompleteMet(state, REST_COMPLETE)).toBe(false);
+
+    state.modHooks = { completeRestEffects: () => [] };
+    expect(playerRestingCompleteMet(state, REST_COMPLETE)).toBe(true);
+
+    state.modHooks = { completeRestEffects: () => ["cut"] };
+    expect(playerRestingCompleteMet(state, REST_COMPLETE)).toBe(false);
+  });
+
+  it("REST_ALL_POINTS still ignores the named effects", () => {
+    const state = makeState();
+    state.actor.player.chp = state.actor.player.mhp;
+    state.actor.player.csp = state.actor.player.msp;
+    state.actor.player.timed[TMD.AMNESIA] = 5;
+    state.modHooks = { completeRestEffects: () => ["AMNESIA"] };
+
+    const turns = driveRest(state, REST_ALL_POINTS);
+    expect(turns).toBe(1);
+    expect(state.resting).toBeUndefined();
   });
 });
 

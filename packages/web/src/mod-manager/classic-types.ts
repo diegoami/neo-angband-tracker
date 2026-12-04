@@ -67,7 +67,7 @@ export interface ModFolderPicker {
   pick(): Promise<string | null>;
   /** Re-grant read permission for the saved folder. */
   reconnect(): Promise<boolean>;
-  /** Stop using the saved folder (the bundled mods remain). */
+  /** Clearing the folder choice leaves its files on disk. */
   forget(): Promise<void>;
   /** The saved folder's name, when one is remembered. */
   savedName(): Promise<string | null>;
@@ -75,6 +75,7 @@ export interface ModFolderPicker {
 
 /** What the manager needs from the host (discovery + reload are browser-only). */
 export interface ModManagerDeps {
+  modCompartments?: { get(): boolean; set(enabled: boolean): boolean };
   look?: import("../look-state").LookStore;
   modLists?: import("./mod-lists").ModListStore;
   saveReferences?: (id: string, tag?: string) => boolean | Promise<boolean>;

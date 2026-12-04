@@ -275,6 +275,8 @@ conflict. Only same-field patches conflict, and then load order decides
 and the app says so. This removes the biggest source of false conflicts
 in coarse whole-record systems.
 
+An array index in a patch's field path must be at most 65535 and no more than the array's current length. An index equal to the length appends one entry. A larger index is refused and reported as a finding when the mod loads, and the record is left unchanged.
+
 ### The conflict report, over every layer
 
 The app shows every point where more than one mod contributes, who wins, and whether anyone loses at all.
@@ -291,7 +293,7 @@ The report used to cover content records only, which is one layer out of five. T
 
 Every layer and every hook now resolves in favour of the mod that loads last, so the fold no longer decides who wins. What it tells you is whether there was anything to win. Three folds discard a contribution (`last-wins`, `last-answer`, `single-slot`) and three combine contributions (`all-must-agree`, `chained`, `any-yes`), and only the first group needs the player to do anything. Treating every layer as if it resolved the same way would be the RimWorld trap, where XML, then xpath, then C# each have their own effective precedence and "load order" quietly means three things. Treating the layers as different where they are not would mislead just as much.
 
-Of the 22 behaviour hooks, 3 are `last-answer` and 4 are `all-must-agree`, then 7 are `chained`, 2 are `any-yes` and 6 are `all-observe`. Under `last-answer` the earlier mod's rule never runs, and under `all-observe` every handler runs and none can veto. `MOD_HOOK_FOLDS` lives in core beside `composeModHooks` and is keyed by `keyof ModHooks`, so a hook added to the interface without a fold does not compile. A test in `hooks.test.ts` checks each fold against what the composition actually does rather than restating the table, including which contributor ran, since that is the part that can be wrong while the table still looks right.
+Of the 44 behaviour hooks, 8 are `last-answer` and 4 are `all-must-agree`, then 9 are `chained`, 16 are `any-yes` and 7 are `all-observe`. Under `last-answer` the earlier mod's rule never runs, and under `all-observe` every handler runs and none can veto. `MOD_HOOK_FOLDS` lives in core beside `composeModHooks` and is keyed by `keyof ModHooks`, so a hook added to the interface without a fold does not compile. A test in `hooks.test.ts` checks each fold against what the composition actually does rather than restating the table, including which contributor ran, since that is the part that can be wrong while the table still looks right.
 
 Every claim is derived from what a mod actually contributes: the refs in its files, the keys its hooks factory returned, the grafIDs its manifest claims. A `touches` declaration in the manifest would be less code, but it would go stale the first time an author forgot to update it, and stale declarations are what this report exists to catch.
 

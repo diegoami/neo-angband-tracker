@@ -105,6 +105,7 @@
  */
 
 import type { ModPanel, ModPanelSpec, ModUi } from "./mod-plugin";
+import { compartmentRuntime } from "./mod-lockdown";
 import { setDomKeyboardOwner, type DomKeyboardOwner } from "./input-door";
 import { registerPanelKind } from "./panel-provider";
 
@@ -617,7 +618,8 @@ function mountPanel(
    * declaration loudly. */
   if (fault !== undefined) throw new Error(fault);
   if (modPresentationSuspended()) {
-    throw new Error(`panel "${spec.id}": the game is asking the player about mod permissions; open it again afterwards`);
+    const reason = modPanelsSuspended() ? "is asking the player about mod permissions" : "has a dialog open";
+    throw new Error(`panel "${spec.id}": the game ${reason}; open it again afterwards`);
   }
   if (revoked) {
     throw new Error(
@@ -775,7 +777,8 @@ function mountPanel(
 
   return {
     id,
-    root,
+    // A raw shadow root's ownerDocument.defaultView is the page, bridges included.
+    root: compartmentRuntime ? compartmentRuntime.membraneNode(root) : root,
     get open(): boolean {
       return open;
     },

@@ -73,10 +73,12 @@ export interface Api2CommandArgs {
 export interface Api2CommandOptions {
   /** Ask the player for a direction first. */
   readonly direction?: boolean;
+  /** The host runs this operation synchronously; the mod callback receives no result. */
+  readonly hostOperation?: "classic-search" | "toggle-classic-search";
   /**
    * Run inside the game's turn, so `run` can spend game time by returning `{ energy }`.
    * Without it a bound key calls `run` outside the turn and no energy is spent. In-process
-   * mods only; a Worker mod's command spends none.
+   * callbacks only; a Worker callback spends none. Host operations spend their own energy in both runtimes.
    */
   readonly turn?: boolean;
 }
@@ -99,7 +101,7 @@ export interface Api2ModSummary {
 export interface Api2Meta {
   /** This mod's id. */
   readonly id: string;
-  /** The mod API version the host implements, such as "2.1.0". */
+  /** The mod API version the host implements, such as "2.7.0". */
   readonly api: string;
   /** The game's version, for diagnostics only. Gate on `api`, never on this. */
   readonly engine: string;
@@ -108,6 +110,7 @@ export interface Api2Meta {
   readonly flags: Readonly<Record<string, boolean>>;
   /** True when the character was created this session rather than loaded. */
   readonly newCharacter: boolean;
+  /** True if the character has been armed for an autoplayer or this mod has a pending controller handoff. */
   readonly controllerArmed: boolean;
   /** Whether the player granted a permission. No call is needed to ask. */
   granted(capability: Api2Capability): boolean;
@@ -710,10 +713,12 @@ export interface ModApi2 {
 export interface Api2HookContext {
   readonly id: string;
   readonly flags: Readonly<Record<string, boolean>>;
+  readonly settings: Readonly<Record<string, number | string>>;
   readonly engine?: Api2Engine;
 }
 
 export interface Api2ControllerContext extends Api2HookContext {
+  /** Same character arming snapshot as meta.controllerArmed. Keyboard ownership does not affect it. */
   readonly armed: boolean;
 }
 

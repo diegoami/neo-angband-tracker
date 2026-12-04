@@ -220,6 +220,123 @@ function memHost(files: Map<string, string>): HostIo {
 }
 
 describe("runBirth: faithful stage order (no sex stage)", () => {
+  it("paints row marks and a hint with effective birth defaults", async () => {
+    const win = makeFakeWindow();
+    (globalThis as { window?: unknown }).window = win;
+    const term = makeTerm(110);
+    const seen: { name: string; value: boolean; defaultValue: boolean }[] = [];
+    const done = runBirth(term, RACES, CLASSES, {
+      rng: new Rng(1),
+      birthOptionAnnotation: (option) => {
+        seen.push(option);
+        return { mark: "CAT", hint: "Review this option." };
+      },
+      birthOptions: { birth_no_selling: false },
+    });
+    press(win, "="); await tick();
+    expect(term.snapshot().join("\n")).toContain("[CAT]");
+    expect(term.snapshot().join("\n")).toContain("Review this option.");
+    expect(seen.find((option) => option.name === "birth_no_selling")).toMatchObject({ value: false, defaultValue: false });
+    press(win, "Escape"); await tick();
+    press(win, "Escape");
+    expect(await done).toBeNull();
+  });
+  it("reviews every changed birth option with its effective default beyond the note limit", async () => {
+    const win = makeFakeWindow();
+    (globalThis as { window?: unknown }).window = win;
+    const term = makeTerm(110);
+    const entries = OPTION_ENTRIES.filter((entry) => entry.type === "BIRTH");
+    const values = Object.fromEntries(entries.map((entry) => [entry.name, entry.name === "birth_no_selling" ? true : !entry.normal]));
+    let finished = false;
+    const done = runBirth(term, RACES, CLASSES, {
+      rng: new Rng(1), birthOptions: values,
+      birthConfirmOptions: (choice) => {
+        expect(choice.options).toHaveLength(entries.length);
+        expect(choice.options.find((option) => option.name === "birth_no_selling")).toMatchObject({ value: true, defaultValue: false });
+        return true;
+      },
+    }).then((choice) => { finished = true; return choice; });
+    for (const key of ["a", "a", "a", "Enter", "Enter", "a"]) { press(win, key); await tick(); }
+    const text = term.snapshot().join("\n");
+    for (const entry of entries) expect(text).toContain(entry.description);
+    expect(text).toContain("default: no");
+    expect(finished).toBe(false);
+    press(win, " ");
+    expect((await done)?.birthOptions).toMatchObject(values);
+  });
+  it.each(["Escape", "S", " "])("keeps the full review paged and honors %s", async (key) => {
+    const win = makeFakeWindow();
+    (globalThis as { window?: unknown }).window = win;
+    const term = makeTerm(80, 5);
+    const entries = OPTION_ENTRIES.filter((entry) => entry.type === "BIRTH");
+    const values = Object.fromEntries(entries.map((entry) => [entry.name, entry.name === "birth_no_selling" ? true : !entry.normal]));
+    let finished = false;
+    const done = runBirth(term, RACES, CLASSES, { rng: new Rng(1), birthOptions: values, birthConfirmOptions: () => true })
+      .then((choice) => { finished = true; return choice; });
+    for (const pressKey of ["a", "a", "a", "Enter", "Enter", "a"]) { press(win, pressKey); await tick(); }
+    const pages = [term.snapshot().join("\n")];
+    while (term.snapshot().join("\n").includes("for more options")) {
+      press(win, " "); await tick();
+      expect(finished).toBe(false);
+      pages.push(term.snapshot().join("\n"));
+    }
+    for (const entry of entries) expect(pages.join("\n")).toContain(entry.description);
+    expect(pages.length).toBeGreaterThan(1);
+    press(win, key); await tick();
+    if (key === " ") expect((await done)?.birthOptions).toMatchObject(values);
+    else {
+      expect(finished).toBe(false);
+      if (key === "Escape") {
+        for (const pressKey of ["Enter", "a", "S"]) { press(win, pressKey); await tick(); }
+        press(win, "Escape");
+      } else press(win, "Escape");
+      expect(await done).toBeNull();
+    }
+  });
+  it.each(["Escape", "S"])("keeps %s active at the added note step", async (key) => {
+    const win = makeFakeWindow();
+    (globalThis as { window?: unknown }).window = win;
+    const term = makeTerm();
+    const done = runBirth(term, RACES, CLASSES, { rng: new Rng(1), birthConfirmNote: () => "Review your birth choices." });
+    for (const pressKey of ["a", "a", "a", "Enter", "Enter", "a"]) { press(win, pressKey); await tick(); }
+    expect(term.snapshot().join("\n")).toContain("Review your birth choices.");
+    press(win, key); await tick();
+    if (key === "S") {
+      expect(term.snapshot().join("\n")).toContain("Race affects stats");
+      press(win, "Escape");
+      expect(await done).toBeNull();
+    } else {
+      expect(term.snapshot()[0]).toContain("name");
+      for (const pressKey of ["Enter", "a", " "]) { press(win, pressKey); await tick(); }
+      expect((await done)?.raceName).toBe("Human");
+    }
+  });
+  it("reports full birth-option focus and waits for the supplied confirm note", async () => {
+    const win = makeFakeWindow();
+    (globalThis as { window?: unknown }).window = win;
+    const term = makeTerm();
+    const highlights: unknown[] = [];
+    let finished = false;
+    const done = runBirth(term, RACES, CLASSES, {
+      rng: new Rng(1),
+      birthOptionHighlight: (option) => highlights.push(option),
+      birthConfirmNote: (choice) => { expect(choice.raceName).toBe("Human"); return "Review your birth choices."; },
+    }).then((choice) => { finished = true; return choice; });
+    press(win, "="); await tick();
+    const option = OPTION_ENTRIES.find((entry) => entry.type === "BIRTH")!;
+    expect(highlights[0]).toEqual({ name: option.name, description: option.description, value: option.normal, defaultValue: option.normal });
+    press(win, "Escape"); await tick();
+    press(win, "a"); await tick();
+    press(win, "a"); await tick();
+    press(win, "a"); await tick();
+    press(win, "Enter"); await tick();
+    press(win, "Enter"); await tick();
+    press(win, "a"); await tick();
+    expect(term.snapshot().join("\n")).toContain("Review your birth choices.");
+    expect(finished).toBe(false);
+    press(win, " ");
+    expect((await done)?.raceName).toBe("Human");
+  });
   it("race -> class -> roller -> name -> confirm yields the full choice", async () => {
     const win = makeFakeWindow();
     (globalThis as { window?: unknown }).window = win;

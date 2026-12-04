@@ -393,6 +393,33 @@ describe("the API 2 host's refusals", () => {
 });
 
 describe("the API 2 host's commands", () => {
+  it("checks host operation names, turn mode and registry consent", async () => {
+    const game = startGame(pack, { seed: SEED, depth: DEPTH });
+    const registry = new ActionRegistry();
+    const api = host(game, ["registry:command"], { commands: { registry } });
+    expect(await api.ui.commands.register("probe:bad", "search", () => undefined, { turn: true, hostOperation: "hidden" as never })).toMatchObject({ code: "bad-command", message: 'hostOperation is "classic-search" or "toggle-classic-search"' });
+    expect(await api.ui.commands.register("probe:free", "search", () => undefined, { hostOperation: "classic-search" })).toMatchObject({ code: "bad-command", message: "hostOperation requires turn: true" });
+    const limited = host(game, ["command:add"], { commands: { registry } });
+    expect(await limited.ui.commands.register("probe:denied", "search", () => undefined, { turn: true, hostOperation: "classic-search" })).toMatchObject({ reason: "not-granted", capability: "registry:command" });
+    expect(registry.has("probe:denied")).toBe(false);
+    disposeApi2Host(limited);
+    disposeApi2Host(api);
+  });
+
+  it("runs classic search in the host without calling the mod", async () => {
+    const game = startGame(pack, { seed: SEED, depth: DEPTH });
+    game.state.modHooks = { classicSearch: () => true };
+    const registry = new ActionRegistry();
+    const api = host(game, ["registry:command"], { commands: { registry } });
+    const run = vi.fn();
+    expect(await api.ui.commands.register("probe:search", "search", run, { turn: true, hostOperation: "classic-search" })).toEqual({ ok: true, value: null });
+    const before = game.state.rng.getState();
+    expect(registry.get("probe:search")?.(game.state, { code: "probe:search" })).toBe(game.state.z.moveEnergy);
+    expect(run).not.toHaveBeenCalled();
+    expect(game.state.rng.getState()).not.toEqual(before);
+    disposeApi2Host(api);
+  });
+
   it("registers owned callbacks and verbs and releases them at teardown", async () => {
     const game = startGame(pack, { seed: SEED, depth: DEPTH });
     const registry = new ActionRegistry();
@@ -715,6 +742,25 @@ describe("the first-party seams", () => {
     expect(Object.isFrozen(result.value[0])).toBe(true);
   });
 
+  it("simulates remembered shop stock without reading changes made out of sight", async () => {
+    const game = startGame({ ...pack, store: records("store") }, { seed: SEED, depth: 0 });
+    const api = host(game, READS);
+    const store = game.state.stores![0]!;
+    expect(store.stock.length).toBeGreaterThan(0);
+    const ref = { from: "store", store: 0, index: 0 } as const;
+    const change = { carry: [{ item: ref }] };
+    expect(await api.view.simulateLoadout(change)).toMatchObject({ code: "unobserved-item" });
+    observeKnownStore(game.state, store);
+    game.changeLevel(1);
+    const observed = await api.view.simulateLoadout(change);
+    expect(observed).toMatchObject({ ok: true, value: { fromMemory: [ref], unresolved: [] } });
+    store.stock[0]!.weight += 1000;
+    store.stock = [];
+    expect(await api.view.simulateLoadout(change)).toEqual(observed);
+    expect(await api.view.simulateLoadout({ carry: [{ item: { ...ref, index: 999 } }] })).toMatchObject({ code: "unobserved-item" });
+    expect(await host(game, ["state:player.read", "state:inventory.read"]).view.simulateLoadout(change)).toMatchObject({ reason: "not-granted", capability: "state:stores.read" });
+  });
+
   it("purges queued input and sends ordinary cancellations through the shared input door", async () => {
     vi.useFakeTimers();
     clearInputDoor();
@@ -761,6 +807,26 @@ describe("the first-party seams", () => {
     disposeApi2Host(api);
     expect(runtime.list()).toEqual([]);
     expect(createApi2Host(ctx, { grants: caps, tier: "public" }).ui.title).toBeDefined();
+  });
+  it("holds a title action open until the choice it awaits resolves", async () => {
+    const caps = capabilities("probe", ["ui:title"]);
+    let answer: (value: number) => void = () => undefined;
+    const runtime = new TitleRuntime(() => new Promise<number>((resolve) => { answer = resolve; }));
+    const ctx = { ...modPluginContext("probe", {}, undefined, {}, { capabilities: caps }), title: runtime.forMod("probe") };
+    const api = createApi2Host(ctx, { grants: caps, tier: "first-party", firstParty: { presentation: true } });
+    let picked: unknown;
+    await api.ui.title!.registerRow({ id: "new-character", label: "New character", run: async () => {
+      picked = await api.ui.title!.choose("Where should the new character live?", ["Here", "There"]);
+    } });
+    let finished = false;
+    const running = runtime.run(runtime.list()[0]!.choice).then(() => { finished = true; });
+    await new Promise((resolve) => setTimeout(resolve, 10));
+    expect(finished).toBe(false);
+    answer(1);
+    await running;
+    expect(finished).toBe(true);
+    expect(picked).toEqual({ ok: true, value: 1 });
+    disposeApi2Host(api);
   });
   it("refuses presentation to a public mod even with a namespace flag", () => {
     const game = startGame(pack, { seed: SEED, depth: DEPTH });
@@ -1334,6 +1400,29 @@ describe("API 2 engine and content", () => {
 });
 
 describe("API 2 controller decisions", () => {
+  it.each(["first-party", "public"] as const)("reports character arming before and after a Ctrl-Z save reload without engine access for %s mods", (tier) => {
+    const game = startGame(pack, { seed: SEED, depth: DEPTH });
+    const caps = capabilities("probe", ["input:controller", "input:intent", "state:interaction.read"]);
+    const seen: boolean[] = [];
+    const plugin = api2Plugin({ api: ">=2.0.0 <3.0.0", armed: (context) => {
+      expect(context.engine).toBeUndefined();
+      seen.push(context.armed);
+      return context.armed;
+    }, controller: () => undefined }, () => ({ grants: caps, tier, developerInProcess: true }));
+    const probe = (current: StartedGame) => {
+      const ctx = modPluginContext("probe", {}, current.state, {}, { capabilities: caps });
+      expect(createApi2Host(ctx, { grants: caps }).meta.controllerArmed).toBe((current.state.actor.player.noscore & NOSCORE.BORG) !== 0);
+      return plugin.controller!(ctx);
+    };
+    game.state.actor.player.noscore = NOSCORE.DEBUG;
+    expect(probe(game)).toBeUndefined();
+    game.state.actor.player.noscore |= NOSCORE.BORG;
+    expect(probe(game)).toBeTypeOf("function");
+    expect(probe(loadGame(pack, structuredClone(saveGame(game))))).toBeTypeOf("function");
+    expect(seen).toEqual([false, true, true]);
+    plugin.uninstall?.();
+  });
+
   function controller(definition: Api2ModDefinition, tier: "first-party" | "public" = "first-party", sensitive: string[] = []) {
     const game = startGame(pack, { seed: SEED, depth: DEPTH });
     game.state.events = new GameEvents();
@@ -1414,9 +1503,14 @@ describe("API 2 controller decisions", () => {
   it("keeps arming separate from ownership and requires declared controller consent", () => {
     const definition = { api: ">=2.0.0 <3.0.0", armed: ({ armed }: { armed: boolean }) => armed, controller: () => undefined };
     expect(controller(definition).decide).toBeUndefined();
-    expect(controller({ ...definition, armed: () => true }, "public").decide).toBeUndefined();
-    const allowed = controller({ ...definition, armed: () => true }, "public", ["input:controller"]);
+    const armed = vi.fn(() => true);
+    const denied = controller({ ...definition, armed }, "public");
+    expect(denied.decide).toBeUndefined();
+    expect(armed).not.toHaveBeenCalled();
+    denied.plugin.uninstall?.();
+    const allowed = controller({ ...definition, armed }, "public", ["input:controller"]);
     expect(allowed.decide).toBeTypeOf("function");
+    expect(armed).toHaveBeenCalledOnce();
     allowed.plugin.uninstall?.();
     const { plugin, decide } = controller({ ...definition, armed: () => true });
     expect(decide).toBeTypeOf("function");

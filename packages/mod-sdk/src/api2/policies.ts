@@ -32,7 +32,11 @@ import type {
   Api2ListOffset,
   Api2ObjectInfoTextSite,
   Api2ScreenTextSite,
+  Api2HelpTextSite,
 } from "./hooks.js";
+
+/** Object content keys use the same spelling as content.lookup. */
+export type Api2StoreAllocationExcludePolicy = readonly { readonly file: "object"; readonly key: string }[];
 
 /** How a rule's `find` text matches: the whole text, anywhere in it (every occurrence), or its start. */
 export type Api2TextMatch = "exact" | "substring" | "prefix";
@@ -164,8 +168,50 @@ export interface Api2ValueFloorPolicy {
   readonly price: "objectValueReal";
 }
 
+/** A strict lower bound on how often a monster with archery spells shoots. */
+export interface Api2MonsterArcheryFrequencyPolicy {
+  /** Whole percentage from 0 to 100; upstream dd0e40858 uses 25. */
+  readonly greaterThan: number;
+}
+
+export interface Api2TrapAllocationPolicy {
+  readonly kind: "trap-allocation";
+  readonly count: { readonly depthDivisor: number; readonly min: number; readonly max: number; readonly divisor: number };
+  readonly placement: "rooms" | "corridors" | "both";
+}
+
+export interface Api2RandartSetSizePolicy {
+  readonly multiplier: number;
+}
+
+export type Api2CursedLightRadiusPolicy = boolean | { readonly marker: "LIGHT_CURSE" };
+
 /** The policy tables a mod may declare. Every member is optional. */
 export interface Api2Policies {
+  readonly birthOptionAnnotations?: readonly { readonly name: string; readonly mark?: string; readonly hint?: string }[];
+  readonly birthConfirmOptions?: boolean;
+  readonly loadRehydration?: { readonly objectKnowledge: true; readonly noise: "restoreOrRebuild" };
+  readonly experienceUpdates?: "levelChangeOnly";
+  readonly flagIntersectionResult?: "removedBits";
+  /** True counts only a monster's own stolen drops and saturates thefts at 65535. */
+  readonly monsterOwnDropThefts?: boolean;
+  /** True uses upstream lore masks, completeness checks, and first-sight learning. */
+  readonly monsterLoreCompleteness?: boolean;
+  /** True forgets remembered impassable player terrain without light, except with UNLIGHT. */
+  readonly forgetUnlitImpassableTerrain?: boolean;
+  /** True applies FORCE thrust from the blast centre, including coincident targets. */
+  readonly forceFromBlastCenter?: boolean;
+  /** True suppresses new up stairs under forced descent, preserving seeded connectors. */
+  readonly forcedDescentStairs?: boolean;
+  /** True uses computed state inputs for missile criticals in item information. */
+  readonly missileCritFromState?: boolean;
+  /** True uses remembered terrain, traps, and feature mimics for the status line's terrain entry. */
+  readonly statusTerrainFromMemory?: boolean;
+  /** True enables host-owned classic search commands and continuous search mode. */
+  readonly classicSearch?: boolean;
+  readonly monsterArcheryFrequency?: Api2MonsterArcheryFrequencyPolicy;
+  readonly trapAllocation?: Api2TrapAllocationPolicy;
+  readonly randartSetSize?: Api2RandartSetSizePolicy;
   readonly prefErrors?: Api2PrefErrorsPolicy;
   readonly startingOptions?: Api2StartingOptionsPolicy;
   readonly ignore?: readonly Api2IgnorePolicyEntry[];
@@ -173,8 +219,16 @@ export interface Api2Policies {
   readonly purgeInput?: Api2PurgeInputPolicy;
   readonly walkBlockedByDiggable?: Api2WalkBlockedByDiggablePolicy;
   readonly messageText?: readonly Api2TextRule[];
+  /** Literal prefixes of messages to pause after; 0 to 256 entries of 1 to 256 characters. */
+  readonly messagePauseAfter?: readonly string[];
+  /** Deterministic end-of-run alternatives: 1 to 256 plain lines of 1 to 72 characters. */
+  readonly runEndLine?: readonly string[];
+  /** A plain confirmation note of 1 to 160 characters. */
+  readonly birthConfirmNote?: string;
   /** `where` may name `screen`, `part` and `column`. */
   readonly screenText?: readonly Api2TextRule[];
+  /** Whole help groups; `where` may name `screen`, `kind` and `index`. */
+  readonly helpText?: readonly Api2TextRule[];
   readonly characterBackground?: readonly Api2TextRule[];
   /** `where` may name `section`, `tval`, `kind` and `aware`. */
   readonly objectInfoText?: readonly Api2TextRule[];
@@ -190,12 +244,20 @@ export interface Api2Policies {
   readonly saveNoiseScent?: boolean;
   /** True lets a shapechange teach its obvious flags directly. */
   readonly shapeLearnObviousFlagsDirectly?: boolean;
+  /** True includes every active curse and sticky item; the selector limits suppression to marked content. */
+  readonly cursedLightRadius?: Api2CursedLightRadiusPolicy;
+  /**
+   * Timed-effect names a complete rest waits out, in place of the ten the
+   * game waits for when this table is absent. An empty list waits on none.
+   */
+  readonly completeRestEffects?: readonly string[];
   /** True holds a blast's radius at the game's maximum projection range. */
   readonly projectionRadiusClamp?: boolean;
   /** True clears the noise and ages the scent of a level that comes back after being put aside. */
   readonly levelRevisitTracking?: boolean;
   /** The discount a store gives on the stock it makes. */
   readonly storeDiscountRoll?: Api2DiscountRollPolicy;
+  readonly storeAllocationExclude?: Api2StoreAllocationExcludePolicy;
   readonly valueFloor?: Api2ValueFloorPolicy;
   /** Tiles for monsters and objects the tile pack does not draw. */
   readonly tileMap?: readonly Api2TileRule[];
@@ -249,6 +311,20 @@ export type Api2PlayerTileProvider<T = unknown> = (view: Api2PlayerTileView) => 
 
 /** The game registrations a table can install, beside the hooks. */
 export interface Api2PolicyRegistrations {
+  loadRehydration?: { readonly objectKnowledge: true; readonly noise: "restoreOrRebuild" };
+  experienceUpdates?: "levelChangeOnly";
+  flagIntersectionResult?: "removedBits";
+  monsterOwnDropThefts?: true;
+  monsterLoreCompleteness?: true;
+  forgetUnlitImpassableTerrain?: true;
+  forceFromBlastCenter?: true;
+  forcedDescentStairs?: true;
+  missileCritFromState?: true;
+  statusTerrainFromMemory?: true;
+  classicSearch?: true;
+  monsterArcheryFrequency?: Api2MonsterArcheryFrequencyPolicy;
+  trapAllocation?: Api2TrapAllocationPolicy;
+  randartSetSize?: Api2RandartSetSizePolicy;
   prefErrors?: Api2PrefErrorsPolicy;
   startingOptions?: Api2StartingOptionsPolicy;
   ignore?: readonly Api2IgnorePolicyEntry[];
@@ -257,6 +333,7 @@ export interface Api2PolicyRegistrations {
   walkBlockedByDiggable?: Api2WalkBlockedByDiggablePolicy;
   /** Installed as the stores' discount roll. */
   discountRoll?: Api2DiscountRoll;
+  storeAllocationExclude?: Api2StoreAllocationExcludePolicy;
   valueFloor?: Api2ValueFloorPolicy;
   /** Installed as the game's projection radius seam. */
   projectionRadiusClamp?: true;
@@ -463,7 +540,7 @@ function switchKind(name: Api2PolicyName, hook: "saveNoiseScent" | "shapeLearnOb
 }
 
 /** A registration switch: true asks the host to install the game's own rule for it. */
-function registrationSwitch(name: "projectionRadiusClamp" | "levelRevisitTracking", summary: string, capability: string): Api2PolicyKind {
+function registrationSwitch(name: "statusTerrainFromMemory" | "projectionRadiusClamp" | "levelRevisitTracking" | "forcedDescentStairs" | "missileCritFromState" | "classicSearch" | "forceFromBlastCenter" | "forgetUnlitImpassableTerrain" | "monsterLoreCompleteness" | "monsterOwnDropThefts", summary: string, capability: string): Api2PolicyKind {
   return {
     name,
     summary,
@@ -484,6 +561,174 @@ const LIST_KEYS: readonly string[] = ["dy", "-dy", "dx", "-dx"];
  * policies.test.ts, and list it under Policy tables in docs/modding/API2.md.
  */
 export const API2_POLICY_KINDS: readonly Api2PolicyKind[] = Object.freeze([
+  {
+    name: "birthOptionAnnotations",
+    capability: "registry:ui-entry",
+    summary: "Marks birth option rows and explains the selected one.",
+    target: { hook: "birthOptionAnnotation" },
+    check(value) {
+      if (!Array.isArray(value) || value.length > 64) return "birthOptionAnnotations lists at most 64 rows";
+      for (const row of value as unknown[]) {
+        if (!isRecord(row)) return "birthOptionAnnotations rows are objects";
+        const extra = unknownField("birthOptionAnnotations", row, ["name", "mark", "hint"]);
+        if (extra) return extra;
+        if (typeof row["name"] !== "string" || !/^birth_[a-z_]+$/u.test(row["name"]) || row["name"].length > 64) return "birthOptionAnnotations names a birth option";
+        for (const [key, limit] of [["mark", 8], ["hint", 120]] as const) {
+          const text = row[key];
+          if (text !== undefined && (typeof text !== "string" || text.length < 1 || text.length > limit || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(text))) return `birthOptionAnnotations.${key} is plain text of 1 to ${String(limit)} characters`;
+        }
+        if (row["mark"] === undefined && row["hint"] === undefined) return "birthOptionAnnotations rows need a mark or hint";
+      }
+      return null;
+    },
+    apply(value, out) {
+      const rows = value as NonNullable<Api2Policies["birthOptionAnnotations"]>;
+      if (rows.length) out.hooks.birthOptionAnnotation = (option) => rows.findLast((row) => row.name === option.name) ?? null;
+    },
+  },
+  {
+    name: "birthConfirmOptions",
+    capability: "registry:ui-entry",
+    summary: "Lists every changed birth option with its default before play.",
+    target: { hook: "birthConfirmOptions" },
+    check: (value) => typeof value === "boolean" ? null : "birthConfirmOptions is true or false",
+    apply(value, out) { if (value === true) out.hooks.birthConfirmOptions = () => true; },
+  },
+  {
+    name: "loadRehydration",
+    capability: "registry:rune",
+    summary: "Restores learned object knowledge and rebuilds missing noise from saved history on load.",
+    target: { registration: "loadRehydration" },
+    check(value) {
+      if (!isRecord(value)) return "loadRehydration is an object";
+      const extra = unknownField("loadRehydration", value, ["objectKnowledge", "noise"]);
+      if (extra) return extra;
+      return value["objectKnowledge"] === true && value["noise"] === "restoreOrRebuild"
+        ? null : "loadRehydration requires objectKnowledge true and noise restoreOrRebuild";
+    },
+    apply(_value, out) { out.registrations.loadRehydration = { objectKnowledge: true, noise: "restoreOrRebuild" }; },
+  },
+  {
+    name: "experienceUpdates",
+    capability: "registry:command",
+    summary: "Updates derived experience state only when the current level changes.",
+    target: { registration: "experienceUpdates" },
+    check: (value) => value === "levelChangeOnly" ? null : "experienceUpdates is levelChangeOnly",
+    apply(_value, out) { out.registrations.experienceUpdates = "levelChangeOnly"; },
+  },
+  {
+    name: "flagIntersectionResult",
+    capability: "registry:rune",
+    summary: "Reports whether a flag intersection removed bits.",
+    target: { registration: "flagIntersectionResult" },
+    check: (value) => value === "removedBits" ? null : "flagIntersectionResult is removedBits",
+    apply(_value, out) { out.registrations.flagIntersectionResult = "removedBits"; },
+  },
+  {
+    name: "birthConfirmNote",
+    capability: "registry:ui-entry",
+    summary: "Adds a plain note the player acknowledges before a character starts.",
+    target: { hook: "birthConfirmNote" },
+    check(value) {
+      return typeof value === "string" && value.length >= 1 && value.length <= 160 && !/[\p{Cc}\p{Zl}\p{Zp}]/u.test(value)
+        ? null : "birthConfirmNote is plain text of 1 to 160 characters without control characters";
+    },
+    apply(value, out) { out.hooks.birthConfirmNote = () => value as string; },
+  },
+  {
+    name: "runEndLine",
+    capability: "registry:ui-entry",
+    summary: "Adds one deterministic plain line to end screens and character dumps.",
+    target: { hook: "runEndLine" },
+    check(value) {
+      if (!Array.isArray(value) || value.length < 1 || value.length > 256 || value.some((v) => typeof v !== "string" || v.length < 1 || v.length > 72 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(v))) {
+        return "runEndLine is a list of 1 to 256 plain lines of 1 to 72 characters without control characters";
+      }
+      return null;
+    },
+    apply(value, out) {
+      const lines = [...value as readonly string[]];
+      out.hooks.runEndLine = (facts) => {
+        let hash = 2166136261;
+        for (const char of JSON.stringify([facts.outcome, facts.name, facts.turn, facts.seed ?? null])) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619) >>> 0;
+        return lines[hash % lines.length]!;
+      };
+    },
+  },
+  {
+    name: "messagePauseAfter",
+    capability: "registry:message",
+    summary: "Requests a pause after messages that start with listed literal prefixes.",
+    target: { hook: "messagePauseAfter" },
+    check(value) {
+      if (!Array.isArray(value) || value.length > 256 || value.some((v) => typeof v !== "string" || v.length < 1 || v.length > 256)) {
+        return "messagePauseAfter is a list of 0 to 256 literal prefixes of 1 to 256 characters";
+      }
+      return null;
+    },
+    apply(value, out) {
+      const prefixes = [...value as readonly string[]];
+      if (prefixes.length) out.hooks.messagePauseAfter = (raw) => prefixes.some((prefix) => raw.startsWith(prefix));
+    },
+  },
+  {
+    name: "monsterArcheryFrequency",
+    capability: "registry:monster",
+    summary: "Chooses how often a monster with archery spells must shoot to prefer range.",
+    target: { registration: "monsterArcheryFrequency" },
+    check(value) {
+      if (!isRecord(value)) return "monsterArcheryFrequency is an object";
+      const extra = unknownField("monsterArcheryFrequency", value, ["greaterThan"]);
+      if (extra) return extra;
+      if (!isInt(value["greaterThan"], 0, 100)) return "monsterArcheryFrequency.greaterThan is a whole number from 0 to 100";
+      return null;
+    },
+    apply(value, out) {
+      out.registrations.monsterArcheryFrequency = value as Api2MonsterArcheryFrequencyPolicy;
+    },
+  },
+  {
+    name: "trapAllocation",
+    capability: "registry:room",
+    summary: "Sets the general trap count and room or corridor placement on classic levels.",
+    target: { registration: "trapAllocation" },
+    check(value) {
+      if (!isRecord(value)) return "trapAllocation is an object";
+      const extra = unknownField("trapAllocation", value, ["kind", "count", "placement"]);
+      if (extra) return extra;
+      if (value["kind"] !== "trap-allocation") return 'trapAllocation.kind is "trap-allocation"';
+      if (!["rooms", "corridors", "both"].includes(value["placement"] as string)) return 'trapAllocation.placement is "rooms", "corridors", or "both"';
+      const count = value["count"];
+      if (!isRecord(count)) return "trapAllocation.count is an object";
+      const unknown = unknownField("trapAllocation.count", count, ["depthDivisor", "min", "max", "divisor"]);
+      if (unknown) return unknown;
+      for (const field of ["depthDivisor", "min", "max", "divisor"]) {
+        if (!isInt(count[field], 1, 256)) return "trapAllocation.count." + field + " is a whole number from 1 to 256";
+      }
+      if ((count["min"] as number) > (count["max"] as number)) return "trapAllocation.count.min must not exceed max";
+      return null;
+    },
+    apply(value, out) {
+      const policy = value as Api2TrapAllocationPolicy;
+      out.registrations.trapAllocation = { ...policy, count: { ...policy.count } };
+    },
+  },
+  {
+    name: "randartSetSize",
+    capability: "registry:randart-size",
+    summary: "Sets the size of the random artifact set for new characters.",
+    target: { registration: "randartSetSize" },
+    check(value) {
+      if (!isRecord(value)) return "randartSetSize is an object";
+      const extra = unknownField("randartSetSize", value, ["multiplier"]);
+      if (extra) return extra;
+      if (typeof value["multiplier"] !== "number" || !Number.isFinite(value["multiplier"]) || value["multiplier"] <= 0) return "randartSetSize.multiplier is a finite number greater than 0";
+      return null;
+    },
+    apply(value, out) {
+      out.registrations.randartSetSize = { multiplier: Math.max(0.25, Math.min(4, (value as Api2RandartSetSizePolicy).multiplier)) };
+    },
+  },
   {
     name: "prefErrors",
     capability: "registry:ui-entry",
@@ -616,6 +861,9 @@ export const API2_POLICY_KINDS: readonly Api2PolicyKind[] = Object.freeze([
   textKind("screenText", "screenText", "Rewrites text on the game's screens.", "registry:ui-entry", ["screen", "part", "column"], (rules, hooks) => {
     hooks.screenText = (raw: string, site: Api2ScreenTextSite) => applyRules(rules, raw, site);
   }),
+  textKind("helpText", "helpText", "Rewrites grouped raw help and reflows its paragraphs.", "registry:ui-entry", ["screen", "kind", "index"], (rules, hooks) => {
+    hooks.helpText = (raw: string, site: Api2HelpTextSite) => applyRules(rules, raw, site);
+  }),
   textKind("characterBackground", "characterBackground", "Rewrites a new character's background text.", "registry:message", [], (rules, hooks) => {
     hooks.characterBackground = (text: string) => applyRules(rules, text);
   }),
@@ -705,6 +953,53 @@ export const API2_POLICY_KINDS: readonly Api2PolicyKind[] = Object.freeze([
   },
   switchKind("saveNoiseScent", "saveNoiseScent", "Keeps monster noise and scent in the save.", "registry:monster"),
   switchKind("shapeLearnObviousFlagsDirectly", "shapeLearnObviousFlagsDirectly", "Lets a shapechange teach its obvious flags directly.", "registry:rune"),
+  {
+    name: "cursedLightRadius",
+    capability: "registry:ui-entry",
+    summary: "Removes the light radius of cursed or sticky light sources, or only of those with a LIGHT_CURSE marker.",
+    target: { hook: "cursedLightRadius" },
+    check(value) {
+      if (typeof value === "boolean") return null;
+      if (!isRecord(value) || value["marker"] !== "LIGHT_CURSE") return 'cursedLightRadius is true or false, or { marker: "LIGHT_CURSE" }';
+      return unknownField("cursedLightRadius", value, ["marker"]);
+    },
+    apply(value, out) {
+      if (value === true) out.hooks.cursedLightRadius = () => true;
+      else if (isRecord(value)) out.hooks.cursedLightRadius = () => ({ marker: "LIGHT_CURSE" });
+    },
+  },
+  {
+    name: "completeRestEffects",
+    capability: "registry:command",
+    summary: "Names the timed effects a complete rest waits out.",
+    target: { hook: "completeRestEffects" },
+    check(value) {
+      if (!Array.isArray(value)) return "completeRestEffects is a list";
+      if (value.length > 64) return "completeRestEffects lists at most 64 names";
+      const seen = new Set<string>();
+      for (const name of value) {
+        if (typeof name !== "string" || name.length > 64 || !/^[A-Za-z][A-Za-z0-9_]*$/u.test(name)) {
+          return "completeRestEffects names are timed-effect ids";
+        }
+        const key = name.toLowerCase();
+        if (seen.has(key)) return `completeRestEffects names ${name} twice`;
+        seen.add(key);
+      }
+      return null;
+    },
+    apply(value, out) {
+      const names = (value as readonly string[]).slice();
+      out.hooks.completeRestEffects = () => names.slice();
+    },
+  },
+  registrationSwitch("monsterOwnDropThefts", "Counts only a monster's own stolen drops and saturates thefts at 65535.", "registry:monster"),
+  registrationSwitch("monsterLoreCompleteness", "Uses upstream lore masks, completeness checks, and first-sight learning.", "registry:monster"),
+  registrationSwitch("forgetUnlitImpassableTerrain", "Forgets remembered impassable terrain without light, except with UNLIGHT.", "registry:projection"),
+  registrationSwitch("classicSearch", "Enables host-owned classic searches and continuous search mode.", "registry:command"),
+  registrationSwitch("statusTerrainFromMemory", "Uses remembered terrain, traps, and feature mimics for the status line's terrain entry.", "registry:ui-entry"),
+  registrationSwitch("missileCritFromState", "Uses computed state for missile critical inputs in item information.", "registry:effect-info"),
+  registrationSwitch("forcedDescentStairs", "Prevents new up stairs under forced descent and keeps seeded connectors.", "registry:room"),
+  registrationSwitch("forceFromBlastCenter", "Applies FORCE thrust from the blast centre, including coincident targets.", "registry:projection"),
   registrationSwitch("projectionRadiusClamp", "Holds a blast's radius at the game's maximum projection range.", "registry:projection"),
   registrationSwitch("levelRevisitTracking", "Clears the noise and ages the scent of a level that comes back after being put aside.", "registry:monster"),
   {
@@ -741,6 +1036,26 @@ export const API2_POLICY_KINDS: readonly Api2PolicyKind[] = Object.freeze([
         for (const tier of tiers) if (roll.oneIn(tier.oneIn)) return tier.percent;
         return 0;
       };
+    },
+  },
+  {
+    name: "storeAllocationExclude",
+    capability: "registry:store",
+    summary: "Keeps chosen object kinds out of random store stock, including the black market.",
+    target: { registration: "storeAllocationExclude" },
+    check(value) {
+      if (!Array.isArray(value) || value.length > 256) return "storeAllocationExclude lists at most 256 object selectors";
+      for (const selector of value as unknown[]) {
+        if (!isRecord(selector)) return "storeAllocationExclude selectors are objects";
+        const extra = unknownField("storeAllocationExclude", selector, ["file", "key"]);
+        if (extra) return extra;
+        if (selector["file"] !== "object" || typeof selector["key"] !== "string" || selector["key"].length < 1 || selector["key"].length > 160 || /[\p{Cc}\p{Zl}\p{Zp}]/u.test(selector["key"])) return "storeAllocationExclude needs object content keys of 1 to 160 plain characters";
+      }
+      return null;
+    },
+    apply(value, out) {
+      const selectors = value as Api2StoreAllocationExcludePolicy;
+      if (selectors.length) out.registrations.storeAllocationExclude = selectors.map((selector) => ({ ...selector }));
     },
   },
   {

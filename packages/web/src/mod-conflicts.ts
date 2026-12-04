@@ -196,19 +196,7 @@ export function layerSlots(inputs: ConflictInputs): ContestedSlot[] {
     ),
   );
 
-  /* FRONTEND. The last enabled declaration owns the one display slot; lower
-   * candidates are never invoked, so a loser cannot leave a hidden root behind. */
-  slots.push(
-    ...contestedSlots(
-      "frontend",
-      "single-slot",
-      inputs.frontends.map((id) => ({
-        key: "frontend",
-        what: "a replacement map front end",
-        claim: { packId: id } as Claim,
-      })),
-    ),
-  );
+  // Front ends have separate views, so their registrations discard no work.
 
   /* HUD, one slot PER REGION. Same last-load-wins rule as the front end, applied
    * three times, so a mod drawing the vitals and a mod drawing the status line
@@ -271,6 +259,19 @@ function hudRegionDescription(region: string): string {
 /** What a player would call one ModHooks member. */
 function hookDescription(hook: keyof ModHooks): string {
   const words: Record<keyof ModHooks, string> = {
+    monsterOwnDropThefts: "how stolen items reduce a monster's later treasure",
+    flagIntersectionResult: "Reports whether a flag intersection removed bits.",
+    experienceUpdates: "Updates derived experience state only when the current level changes.",
+    loadRehydration: "Restores learned object knowledge and rebuilds missing noise from saved history on load.",
+    monsterLoreCompleteness: "the point at which monster lore counts as complete",
+    forgetUnlitImpassableTerrain: "forgetting impassable terrain you stand on without light",
+    classicSearch: "host-owned classic searching and continuous search mode",
+    statusTerrainFromMemory: "whether the status line's terrain comes from what the player remembers",
+    missileCritFromState: "the state used for missile criticals in item descriptions",
+    forcedDescentStairs: "whether forced descent prevents new up stairs",
+    forceFromBlastCenter: "the spot a blast pushes its targets away from",
+    monsterArcheryFrequency: "how often an archer shoots before it keeps its distance",
+    trapAllocation: "the number and placement of general traps on classic levels",
     newCharacter: "the state of a newly created character",
     walkBlockedByDiggable: "what happens when you walk into diggable rock",
     objectListTiebreak: "the order of items on the floor list",
@@ -283,8 +284,17 @@ function hookDescription(hook: keyof ModHooks): string {
     historyDisplay: "how entries in your character history are shown",
     saveNoiseScent: "whether noise and scent maps go into the save",
     shapeLearnObviousFlagsDirectly: "whether a shapechange's obvious flags are learned right away",
+    cursedLightRadius: "cursed, sticky or LIGHT_CURSE-marked light sources giving no light",
+    completeRestEffects: "which timed effects a complete rest waits out",
     levelRevisited: "what happens to transient tracking when a frozen level returns",
     messageText: "the wording of game messages",
+    messagePauseAfter: "which messages pause for a key",
+    runEndLine: "the extra line on end screens and character dumps",
+    helpText: "the wording and paragraph flow of raw help pages",
+    birthOptionHighlight: "being told which birth option is highlighted",
+    birthOptionAnnotation: "the marks and hints on birth option rows",
+    birthConfirmOptions: "whether changed birth options are listed before play",
+    birthConfirmNote: "the note acknowledged before starting a character",
     screenText: "the wording of help pages, screens and prompts",
     characterBackground: "the wording of your character's background",
     objectInfoText: "the wording of item descriptions",

@@ -71,6 +71,13 @@ export type {
   Api2ObjectInfoSection,
   Api2ObjectInfoTextSite,
   Api2Options,
+  Api2RunEndFacts,
+  Api2BirthOptionHighlight,
+  Api2BirthOptionAnnotation,
+  Api2BirthConfirmOptionsFacts,
+  Api2BirthConfirmFacts,
+  Api2HelpTextBlock,
+  Api2HelpTextSite,
   Api2ScreenTextSite,
 } from "./hooks.js";
 export {
@@ -82,8 +89,12 @@ export {
   checkApi2Policies,
 } from "./policies.js";
 export type {
+  Api2TrapAllocationPolicy,
+  Api2CursedLightRadiusPolicy,
   Api2DiscountRoll,
   Api2DiscountRollPolicy,
+  Api2StoreAllocationExcludePolicy,
+  Api2MonsterArcheryFrequencyPolicy,
   Api2DisplayOptionsPolicy,
   Api2PurgeInputPolicy,
   Api2DiscountTier,
@@ -93,6 +104,7 @@ export type {
   Api2Policies,
   Api2PrefErrorsPolicy,
   Api2StartingOptionsPolicy,
+  Api2RandartSetSizePolicy,
   Api2PolicyEffects,
   Api2PolicyKind,
   Api2PolicyName,

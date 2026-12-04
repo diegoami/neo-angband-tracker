@@ -62,7 +62,7 @@
  *
  * DETERMINISM
  *
- * Two of these run inside the generation and object pipelines, where an extra
+ * These include the generation and object pipelines, where an extra
  * RNG draw does not merely change a value, it desynchronises every draw after
  * it - so a seed would stop meaning the same level. Those hooks are documented
  * RNG-FREE and are given no rng to draw from. That is a contract a mod can still
@@ -200,6 +200,20 @@ export interface ScreenTextSite {
   readonly row?: Readonly<Record<string, string>>;
 }
 
+export interface HelpTextBlock {
+  readonly sourceBlock: number;
+  readonly kind: "paragraph" | "table" | "key-hints" | "art" | "aligned";
+  readonly text: string;
+  readonly lines: readonly { readonly text: string; readonly color?: string }[];
+}
+
+export interface HelpTextSite {
+  readonly screen: string;
+  readonly kind: HelpTextBlock["kind"];
+  readonly index: number;
+  readonly page: readonly HelpTextBlock[];
+}
+
 /**
  * The part of object_info_out (obj-info.c L2315) that wrote a fragment of an
  * item description, named after the describe_* function that wrote it:
@@ -298,7 +312,55 @@ export interface KnownArtifactFind {
   readonly artifactIndex: number;
 }
 
+export interface BirthOptionFacts {
+  readonly name: string;
+  readonly description: string;
+  readonly value: boolean;
+  readonly defaultValue: boolean;
+}
+
+export interface BirthOptionAnnotation {
+  readonly mark?: string;
+  readonly hint?: string;
+}
+
 export interface ModHooks {
+  /** Raw help groups before layout. The host reflows paragraphs only when declared. */
+  helpText?: (text: string, site: HelpTextSite) => string | null;
+  /** The birth editor reports full option prose before clipping it for the terminal. */
+  birthOptionHighlight?: (option: { readonly name: string; readonly description: string; readonly value: boolean; readonly defaultValue: boolean }) => void;
+  /** The host paints a short mark on each row and a hint for the focused row. */
+  birthOptionAnnotation?: (option: BirthOptionFacts) => BirthOptionAnnotation | null;
+  /** True asks the host to review all changed birth options before play. */
+  birthConfirmOptions?: (choice: { readonly options: readonly BirthOptionFacts[] }) => boolean;
+  /** A plain note the host asks the player to dismiss before starting; null declines. */
+  birthConfirmNote?: (choice: { readonly name: string; readonly raceName: string; readonly className: string; readonly birthOptions: Readonly<Record<string, boolean>> }) => string | null;
+  /** steal_monster_item, through game/steal.ts: own-drop provenance and 16-bit saturation. */
+  monsterOwnDropThefts?: () => boolean;
+  /** Living loaded characters recover learned object knowledge and saved noise history. */
+  loadRehydration?: () => boolean;
+  /** Only a current-level change requests derived experience side effects. */
+  experienceUpdates?: () => boolean;
+  /** The caller supplies this context to flag utilities to report removed bits. */
+  flagIntersectionResult?: () => boolean;
+  /** lore_update/lore_is_fully_known and update_mon: select the 29985cd05 lore rules. */
+  monsterLoreCompleteness?: () => boolean;
+  /** noteSpots (update_view): light <= 0 without UNLIGHT also forgets impassable player terrain. */
+  forgetUnlitImpassableTerrain?: () => boolean;
+  /** project/project_m/project_p and thrust_away: use the blast centre and randomize a coincident angle. */
+  forceFromBlastCenter?: () => boolean;
+  /** generateLevel and CREATE_STAIRS: suppress new up stairs under forced descent. */
+  forcedDescentStairs?: () => boolean;
+  /** object-info.ts: computed missile critical inputs stay with their supplied state. */
+  missileCritFromState?: () => boolean;
+  /** display.ts: true uses remembered terrain, traps, and feature mimics for the status line's terrain entry. */
+  statusTerrainFromMemory?: () => boolean;
+  /** player-turn.ts: the host runs classic search and its continuous mode. */
+  classicSearch?: () => boolean;
+  /** monster_loves_archery (mon/predicate.ts, reached from getMoveFindRange).
+   * Null keeps the faithful freqInnate < 4 test. No random draws. */
+  monsterArcheryFrequency?: (frequency: number) => boolean | null;
+
   /**
    * A newly created character after startGame has built and wired its state.
    * This runs once for new characters only; loadGame and reloads do not call it.
@@ -369,6 +431,8 @@ export interface ModHooks {
    * f0f6bd223b6b9faf0072b0ae7ffb34a812b97349, upstream issue #6671).
    */
   projectionRadius?: (rad: number, maxRange: number) => number;
+  /** RNG-free general trap count and placement in classic_gen, before alloc_objects. */
+  trapAllocation?: (allocation: import("../gen/cave.js").TrapAllocationPolicy) => import("../gen/cave.js").TrapAllocationPolicy;
 
   /**
    * A finished, otherwise-accepted level, before cave_generate returns it
@@ -535,6 +599,40 @@ export interface ModHooks {
   shapeLearnObviousFlagsDirectly?: () => boolean;
 
   /**
+   * Whether a cursed or sticky light source gives no radius
+   * (calc_light, player/calcs.ts, the sum 4.0.5 calc_torch zeroed on
+   * OF_LIGHT_CURSE).
+   *
+   * Return true to zero that item's contribution after the ordinary radius,
+   * fuel and UNLIGHT math. An active curse
+   * is power above 0 on the object itself, and a stock sticky item carries
+   * OF_STICKY with no curse record, so both count. Return false, or leave the
+   * hook absent, and the light shines as 4.2.6 calculates it. A LIGHT_CURSE
+   * selector limits suppression to marked content without exposing item truth.
+   *
+   * Serves: a mod that wants 4.0.5's dark cursed light back.
+   */
+  cursedLightRadius?: () => boolean | { readonly marker: "LIGHT_CURSE" };
+
+  /**
+   * The timed effects a complete rest waits out
+   * (player_resting_complete_special, player-util.c:1495, the check
+   * player_timed_continues_rest performs after 41319eef9).
+   *
+   * Return the effect names that still block REST_COMPLETE, or null to leave
+   * the choice alone. An empty list is an opinion: no timed effect blocks.
+   * Faithful core waits out the ten effects 4.2.6 hard-codes, because the
+   * shipped timed-effect data has no COMPLETE_REST flag to read. A name this
+   * build does not know is not active. Hit points, mana, word of recall and
+   * deep descent stay core's, and the other rest modes do not ask.
+   *
+   * Serves: a mod that names those effects the way upstream 41319eef9 (Eric
+   * Branlund, 2026-11-02) does, without teaching the player_timed parser a
+   * flag the shipped data does not use.
+   */
+  completeRestEffects?: () => readonly string[] | null;
+
+  /**
    * Player-visible message text, on its way to the message line (the host's
    * message sink).
    *
@@ -546,6 +644,10 @@ export interface ModHooks {
    * Serves: the bug-fixes mod's cosmetic string corrections.
    */
   messageText?: (raw: string) => string;
+  /** The web message sink marks this message for a pause when any mod requests it. */
+  messagePauseAfter?: (raw: string) => boolean;
+  /** The host adds this line to end screens and the dump. The last non-null answer wins. */
+  runEndLine?: (report: Pick<import("./host-abi.js").RunReport, "outcome" | "name" | "turn" | "seed">) => string | null;
 
   /**
    * Screen text drawn outside the message line (the host's screen and prompt
@@ -726,7 +828,8 @@ export interface ModHooks {
  * one obeys it too - see the note below for the two folds that look like
  * exceptions and are not.
  *
- *  - LAST-HANDLER hooks (walkBlockedByDiggable, packOverflowVictim) are asked
+ *  - LAST-HANDLER hooks (walkBlockedByDiggable, packOverflowVictim,
+ *    completeRestEffects) are asked
  *    in REVERSE load order and stop at the first non-null, so the last mod to
  *    have an opinion is the one whose handling takes effect and no earlier mod
  *    can double-spend the energy it already paid out (or, for
@@ -735,13 +838,14 @@ export interface ModHooks {
  *    mod's comparator is the primary key and earlier ones break the ties it
  *    leaves, which is a valid total order and is "later wins" for a comparator.
  *  - TRANSFORM hooks (messageText, screenText, historyDisplay,
- *    characterBackground, objectInfoText, effectIntro, projectionRadius) compose in
+ *    characterBackground, objectInfoText, effectIntro, projectionRadius, trapAllocation) compose in
  *    load order, each seeing the previous one's output - so the last mod still
  *    speaks last and has the final say over the text that reaches the player,
  *    or over the radius the blast is built from.
  *  - VETO hooks (levelGenerated, artifactCommit, historyAdd, partialStackMerge)
  *    are conjunctive: every contributor runs and any refusal decides.
- *  - ANY hooks (saveNoiseScent, shapeLearnObviousFlagsDirectly) are disjunctive:
+ *  - ANY hooks (saveNoiseScent, shapeLearnObviousFlagsDirectly,
+ *    cursedLightRadius) are disjunctive:
  *    one mod asking for the data is enough, because the data is additive and a
  *    second mod cannot object.
  *  - NOTIFICATION hooks (optionsChanged, levelRevisited, abilityGained,
@@ -794,10 +898,28 @@ export type ModHookFold =
  * interface without adding it here does not compile.
  */
 export const MOD_HOOK_FOLDS: Readonly<Record<keyof ModHooks, ModHookFold>> = {
+  helpText: "chained",
+  birthOptionHighlight: "all-observe",
+  birthOptionAnnotation: "last-answer",
+  birthConfirmOptions: "any-yes",
+  birthConfirmNote: "last-answer",
+  monsterOwnDropThefts: "any-yes",
+  loadRehydration: "any-yes",
+  experienceUpdates: "any-yes",
+  flagIntersectionResult: "any-yes",
+  monsterLoreCompleteness: "any-yes",
+  forgetUnlitImpassableTerrain: "any-yes",
+  forceFromBlastCenter: "any-yes",
+  forcedDescentStairs: "any-yes",
+  missileCritFromState: "any-yes",
+  statusTerrainFromMemory: "any-yes",
+  classicSearch: "any-yes",
+  monsterArcheryFrequency: "last-answer",
   newCharacter: "all-observe",
   walkBlockedByDiggable: "last-answer",
   objectListTiebreak: "last-answer",
   projectionRadius: "chained",
+  trapAllocation: "chained",
   levelGenerated: "all-must-agree",
   artifactCommit: "all-must-agree",
   partialStackMerge: "all-must-agree",
@@ -806,8 +928,12 @@ export const MOD_HOOK_FOLDS: Readonly<Record<keyof ModHooks, ModHookFold>> = {
   historyDisplay: "chained",
   saveNoiseScent: "any-yes",
   shapeLearnObviousFlagsDirectly: "any-yes",
+  cursedLightRadius: "any-yes",
+  completeRestEffects: "last-answer",
   levelRevisited: "all-observe",
   messageText: "chained",
+  messagePauseAfter: "any-yes",
+  runEndLine: "last-answer",
   screenText: "chained",
   characterBackground: "chained",
   objectInfoText: "chained",
@@ -904,6 +1030,39 @@ export function guardModHooks(
     }
   }
 
+  const flagIntersectionResult = hooks.flagIntersectionResult;
+  if (flagIntersectionResult) out.flagIntersectionResult = () => guard("flagIntersectionResult", () => flagIntersectionResult(), false);
+
+  const experienceUpdates = hooks.experienceUpdates;
+  if (experienceUpdates) out.experienceUpdates = () => guard("experienceUpdates", () => experienceUpdates(), false);
+
+  const loadRehydration = hooks.loadRehydration;
+  if (loadRehydration) out.loadRehydration = () => guard("loadRehydration", () => loadRehydration(), false);
+
+  const ownDropThefts = hooks.monsterOwnDropThefts;
+  if (ownDropThefts) out.monsterOwnDropThefts = () => guard("monsterOwnDropThefts", () => ownDropThefts(), false);
+
+  const loreCompleteness = hooks.monsterLoreCompleteness;
+  if (loreCompleteness) out.monsterLoreCompleteness = () => guard("monsterLoreCompleteness", () => loreCompleteness(), false);
+
+  const unlitTerrain = hooks.forgetUnlitImpassableTerrain;
+  if (unlitTerrain) out.forgetUnlitImpassableTerrain = () => guard("forgetUnlitImpassableTerrain", () => unlitTerrain(), false);
+
+  const searching = hooks.classicSearch;
+  if (searching) out.classicSearch = () => guard("classicSearch", () => searching(), false);
+  const statusTerrain = hooks.statusTerrainFromMemory;
+  if (statusTerrain) out.statusTerrainFromMemory = () => guard("statusTerrainFromMemory", () => statusTerrain(), false);
+  const missileState = hooks.missileCritFromState;
+  if (missileState) out.missileCritFromState = () => guard("missileCritFromState", () => missileState(), false);
+  const forcedStairs = hooks.forcedDescentStairs;
+  if (forcedStairs) out.forcedDescentStairs = () => guard("forcedDescentStairs", () => forcedStairs(), false);
+  const forceCentre = hooks.forceFromBlastCenter;
+  if (forceCentre) out.forceFromBlastCenter = () => guard("forceFromBlastCenter", () => forceCentre(), false);
+
+  const archery = hooks.monsterArcheryFrequency;
+  if (archery) out.monsterArcheryFrequency = (frequency) =>
+    guard("monsterArcheryFrequency", () => archery(frequency), null);
+
   const walk = hooks.walkBlockedByDiggable;
   if (walk) {
     /* null is DECLINE, so core bumps the wall as it would with no mod loaded. */
@@ -933,6 +1092,9 @@ export function guardModHooks(
     out.projectionRadius = (rad, maxRange): number =>
       guard("projectionRadius", () => radius(rad, maxRange), rad);
   }
+
+  const traps = hooks.trapAllocation;
+  if (traps) out.trapAllocation = (allocation) => guard("trapAllocation", () => traps(allocation), allocation);
 
   const level = hooks.levelGenerated;
   if (level) {
@@ -999,6 +1161,20 @@ export function guardModHooks(
       guard("shapeLearnObviousFlagsDirectly", () => shapeFlags(), false);
   }
 
+  const cursedLight = hooks.cursedLightRadius;
+  if (cursedLight) {
+    /* DECLINE, so a cursed light still shines. */
+    out.cursedLightRadius = () =>
+      guard("cursedLightRadius", () => cursedLight(), false);
+  }
+
+  const restEffects = hooks.completeRestEffects;
+  if (restEffects) {
+    /* null is DECLINE, so REST_COMPLETE keeps the ten 4.2.6 effects. */
+    out.completeRestEffects = (): readonly string[] | null =>
+      guard("completeRestEffects", () => restEffects(), null);
+  }
+
   const revisited = hooks.levelRevisited;
   if (revisited) {
     /* A throwing observer changes nothing: faithful core resumes the frozen
@@ -1009,6 +1185,15 @@ export function guardModHooks(
   }
 
   const text = hooks.messageText;
+  if (hooks.helpText) out.helpText = (text, site) => guard("helpText", () => hooks.helpText!(text, site), null);
+  if (hooks.birthOptionHighlight) out.birthOptionHighlight = (option) => guard("birthOptionHighlight", () => hooks.birthOptionHighlight!({ ...option }), undefined);
+  if (hooks.birthOptionAnnotation) out.birthOptionAnnotation = (option) => guard("birthOptionAnnotation", () => hooks.birthOptionAnnotation!(Object.freeze({ ...option })), null);
+  if (hooks.birthConfirmOptions) out.birthConfirmOptions = (choice) => guard("birthConfirmOptions", () => hooks.birthConfirmOptions!(choice), false);
+  if (hooks.birthConfirmNote) out.birthConfirmNote = (choice) => guard("birthConfirmNote", () => hooks.birthConfirmNote!(choice), null);
+  if (hooks.runEndLine) out.runEndLine = (report) => guard("runEndLine", () => hooks.runEndLine!({ ...report }), null);
+  if (hooks.messagePauseAfter) {
+    out.messagePauseAfter = (raw) => guard("messagePauseAfter", () => hooks.messagePauseAfter!(raw), false);
+  }
   if (text) {
     /* The raw message, unrestated - never an empty string, which would silently
      * eat a message the player needed to read. */
@@ -1116,6 +1301,44 @@ export function composeModHooks(
     };
   }
 
+  const flagIntersectionResult = list.map((c) => c.flagIntersectionResult).filter(isFn);
+  if (flagIntersectionResult.length > 0) out.flagIntersectionResult = () => flagIntersectionResult.some((fn) => fn());
+
+  const experienceUpdates = list.map((c) => c.experienceUpdates).filter(isFn);
+  if (experienceUpdates.length > 0) out.experienceUpdates = () => experienceUpdates.some((fn) => fn());
+
+  const loadRehydration = list.map((c) => c.loadRehydration).filter(isFn);
+  if (loadRehydration.length > 0) out.loadRehydration = () => loadRehydration.some((fn) => fn());
+
+  const ownDropThefts = list.map((c) => c.monsterOwnDropThefts).filter(isFn);
+  if (ownDropThefts.length > 0) out.monsterOwnDropThefts = () => ownDropThefts.some((fn) => fn());
+
+  const loreCompleteness = list.map((c) => c.monsterLoreCompleteness).filter(isFn);
+  if (loreCompleteness.length > 0) out.monsterLoreCompleteness = () => loreCompleteness.some((fn) => fn());
+
+  const unlitTerrain = list.map((c) => c.forgetUnlitImpassableTerrain).filter(isFn);
+  if (unlitTerrain.length > 0) out.forgetUnlitImpassableTerrain = () => unlitTerrain.some((fn) => fn());
+
+  const searching = list.map((c) => c.classicSearch).filter(isFn);
+  if (searching.length > 0) out.classicSearch = () => searching.some((fn) => fn());
+  const statusTerrain = list.map((c) => c.statusTerrainFromMemory).filter(isFn);
+  if (statusTerrain.length > 0) out.statusTerrainFromMemory = () => statusTerrain.some((fn) => fn());
+  const missileState = list.map((c) => c.missileCritFromState).filter(isFn);
+  if (missileState.length > 0) out.missileCritFromState = () => missileState.some((fn) => fn());
+  const forcedStairs = list.map((c) => c.forcedDescentStairs).filter(isFn);
+  if (forcedStairs.length > 0) out.forcedDescentStairs = () => forcedStairs.some((fn) => fn());
+  const forceCentre = list.map((c) => c.forceFromBlastCenter).filter(isFn);
+  if (forceCentre.length > 0) out.forceFromBlastCenter = () => forceCentre.some((fn) => fn());
+
+  const archery = list.map((c) => c.monsterArcheryFrequency).filter(isFn).reverse();
+  if (archery.length > 0) out.monsterArcheryFrequency = (frequency) => {
+    for (const fn of archery) {
+      const answer = fn(frequency);
+      if (answer !== null) return answer;
+    }
+    return null;
+  };
+
   const tiebreak = list.map((c) => c.objectListTiebreak).filter(isFn).reverse();
   if (tiebreak.length > 0) {
     out.objectListTiebreak = (a, b): number => {
@@ -1138,6 +1361,9 @@ export function composeModHooks(
     out.projectionRadius = (rad, maxRange): number =>
       radius.reduce((r, fn) => fn(r, maxRange), rad);
   }
+
+  const traps = list.map((c) => c.trapAllocation).filter(isFn);
+  if (traps.length > 0) out.trapAllocation = (allocation) => traps.reduce((value, fn) => fn(value), allocation);
 
   const level = list.map((c) => c.levelGenerated).filter(isFn);
   if (level.length > 0) {
@@ -1211,6 +1437,36 @@ export function composeModHooks(
     out.shapeLearnObviousFlagsDirectly = (): boolean => shapeFlags.some((fn) => fn());
   }
 
+  const cursedLight = list.map((c) => c.cursedLightRadius).filter(isFn);
+  if (cursedLight.length > 0) {
+    /* One mod asking is enough. A second mod cannot keep the light on. */
+    out.cursedLightRadius = () => {
+      let selected = false;
+      for (const fn of cursedLight) {
+        const answer = fn();
+        if (answer === true) return true;
+        if (answer && answer.marker === "LIGHT_CURSE") selected = true;
+      }
+      return selected ? { marker: "LIGHT_CURSE" } : false;
+    };
+  }
+
+  /* REVERSE load order: the later mod's list replaces the earlier one, and a
+   * null declines so an empty list can still mean "none of them block". */
+  const restEffects = list
+    .map((c) => c.completeRestEffects)
+    .filter(isFn)
+    .reverse();
+  if (restEffects.length > 0) {
+    out.completeRestEffects = (): readonly string[] | null => {
+      for (const fn of restEffects) {
+        const names = fn();
+        if (names !== null) return names;
+      }
+      return null;
+    };
+  }
+
   const revisited = list.map((c) => c.levelRevisited).filter(isFn);
   if (revisited.length > 0) {
     /* Like optionsChanged, every contributor observes the same resume event.
@@ -1222,6 +1478,43 @@ export function composeModHooks(
   }
 
   const text = list.map((c) => c.messageText).filter(isFn);
+  const help = list.map((c) => c.helpText).filter(isFn);
+  if (help.length) out.helpText = (raw, site) => {
+    let text = raw;
+    let answered = false;
+    for (const fn of help) {
+      const answer = fn(text, site);
+      if (typeof answer === "string") { text = answer; answered = true; }
+    }
+    return answered ? text : null;
+  };
+  const highlighted = list.map((c) => c.birthOptionHighlight).filter(isFn);
+  const annotations = list.map((c) => c.birthOptionAnnotation).filter(isFn).reverse();
+  if (annotations.length) out.birthOptionAnnotation = (option) => {
+    for (const fn of annotations) { const answer = fn(option); if (answer != null) return answer; }
+    return null;
+  };
+  const confirmOptions = list.map((c) => c.birthConfirmOptions).filter(isFn);
+  if (confirmOptions.length) out.birthConfirmOptions = (choice) => confirmOptions.some((fn) => fn(choice) === true);
+  if (highlighted.length) out.birthOptionHighlight = (option) => { for (const fn of highlighted) fn(option); };
+  const confirmNotes = list.map((c) => c.birthConfirmNote).filter(isFn).reverse();
+  if (confirmNotes.length) out.birthConfirmNote = (choice) => {
+    for (const fn of confirmNotes) {
+      const note = fn(choice);
+      if (note !== null) return note;
+    }
+    return null;
+  };
+  const endLines = list.map((c) => c.runEndLine).filter(isFn).reverse();
+  if (endLines.length) out.runEndLine = (report) => {
+    for (const fn of endLines) {
+      const line = fn(report);
+      if (line !== null) return line;
+    }
+    return null;
+  };
+  const pauseAfter = list.map((c) => c.messagePauseAfter).filter(isFn);
+  if (pauseAfter.length) out.messagePauseAfter = (raw) => pauseAfter.some((fn) => fn(raw));
   if (text.length > 0) {
     out.messageText = (raw): string => text.reduce((s, fn) => fn(s), raw);
   }
