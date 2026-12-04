@@ -193,3 +193,27 @@ release's compiled first-party origin list; package tests alone do not prove
 interactive stock-host compatibility. Source review found no supported
 configuration-only promotion route. This follow-up does not add an origin,
 bypass policy, rewrite the host or deploy the existing lab.
+
+## Source reference refresh — 2026-12-04
+
+Read-only refresh of two upstream references by fetch; nothing was posted upstream
+and no workflow, tag, consumer, package or lab state changed. This is a pin
+record, not a merge into owned master and not a claim that upstream accepted
+any carried correction.
+
+| Reference | Previous pin | New pin | Movement |
+| --- | --- | --- | --- |
+| Neo engine (`neostryder/neo-angband`, `upstream/master`) | `d27ed50f9` | `71993e2873c29eb3babf429d386c097edd93166a` (2026-11-17, "Version 1.23.0-beta.5") | 68 ahead, 0 behind: clean fast-forward |
+| Official C (`angband/angband`, `angband/master`, local `c-original`) | `574b618c3` | `57ec343debeb743092e1b58de48eaeb1255268b0` (2026-12-01) | 37 ahead, 0 behind: clean fast-forward |
+
+The engine head is the published `1.23.0-beta.5` (npm `next`, gitHead equal to the
+pin). The new engine range touches no `.github` file. Our corrections for
+[635](https://github.com/diegoami/neo-angband-tracker/issues/635) and
+[636](https://github.com/diegoami/neo-angband-tracker/issues/636) are still not
+upstream: `store.ts:681` has `store.stock.push(obj)` and `bind.ts:1034` still maps
+`rec.equip` in input order. The `c-borg-reference` branch stays at `574b618c3`
+as the pinned C Borg reference; the new pin is the base for new C fix branches.
+
+The C range changes two workflows (`dos.yaml`, `release.yaml`) and 30 files under
+`src/borg`; those are review signals for the C lane, not imports. Any later import
+must pass the fork workflow guard audit first (`tools/check-fork-workflows.mjs`).

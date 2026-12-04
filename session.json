@@ -14,8 +14,8 @@
     "c": "angband/angband"
   },
   "baselines": {
-    "engine": "d27ed50f9e3b650a43cceda5a0c007d03cc321df",
+    "engine": "71993e2873c29eb3babf429d386c097edd93166a",
     "port": "aa9229530e079bfecf6478a37b5d13fc6494eb1a",
-    "c": "574b618c3bfec595f3503a58f8e488b1c4ae3a46"
+    "c": "57ec343debeb743092e1b58de48eaeb1255268b0"
   }
 }
