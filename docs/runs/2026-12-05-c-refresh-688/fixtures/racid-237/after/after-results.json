@@ -1,0 +1,47 @@
+{
+  "acid": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "race_acid": 1,
+      "race_fire": 0,
+      "borg_racid": 1,
+      "borg_rfire": 0
+    },
+    "outcome": {
+      "racid_ok": 1,
+      "racid": 1,
+      "rfire": 0
+    }
+  },
+  "fire": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "race_acid": 0,
+      "race_fire": 1,
+      "borg_racid": 0,
+      "borg_rfire": 1
+    },
+    "outcome": {
+      "racid_ok": 1,
+      "racid": 0,
+      "rfire": 1
+    }
+  },
+  "none": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "race_acid": 0,
+      "race_fire": 0,
+      "borg_racid": 0,
+      "borg_rfire": 0
+    },
+    "outcome": {
+      "racid_ok": 1,
+      "racid": 0,
+      "rfire": 0
+    }
+  }
+}

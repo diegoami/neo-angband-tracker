@@ -1,0 +1,41 @@
+{
+  "ant_full": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "borg_power": 7,
+      "game_hp": 7,
+      "thrust_value": 14
+    },
+    "outcome": {
+      "thrust_value": 14,
+      "borg_power": 7
+    }
+  },
+  "ant_one": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "borg_power": 1,
+      "game_hp": 1,
+      "thrust_value": 6
+    },
+    "outcome": {
+      "thrust_value": 6,
+      "borg_power": 1
+    }
+  },
+  "ant_zero": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "borg_power": 0,
+      "game_hp": 0,
+      "thrust_value": 6
+    },
+    "outcome": {
+      "thrust_value": 6,
+      "borg_power": 0
+    }
+  }
+}

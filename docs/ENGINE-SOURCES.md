@@ -244,3 +244,13 @@ and stored as `patches/upstream-neo/635-store-stock-head-insert.patch` and `636-
 (base `71993e287`; targeted tests pass, full-suite results are recorded on the checkpoint). They are not posted; the
 submission decision stays with the owner. If upstream accepts 635, the hash
 re-pin here can be dropped on the next engine merge.
+
+## C refresh triage receipt — 2026-12-05
+
+[#688](https://github.com/diegoami/neo-angband-tracker/issues/688) triaged the ten official Borg
+commits in `574b618c3..57ec343de` against our open C proposals; the per-pair verdicts, fixtures
+and gates are in `docs/runs/2026-12-05-c-refresh-688/`. A clean merge of `angband/master` into
+`workbench/c-borg` is prepared locally (`wb-merge-57ec343de`, not pushed) and `c-borg-reference`
+stays at `574b618c3`. Covered source issues carry the temporary `merged-upstream` label until the
+import is pushed; three residuals are stored under `patches/upstream-c/` on base `57ec343de`.
+`c-upstream-watch` was not run (no `gh` read access to `angband/angband`).

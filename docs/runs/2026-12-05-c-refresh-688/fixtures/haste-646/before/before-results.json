@@ -1,0 +1,102 @@
+{
+  "expire_msg": {
+    "exit": 0,
+    "passed": false,
+    "state": {
+      "fast_flag": 1,
+      "borg_speed": 110,
+      "engine_speed": 110
+    },
+    "outcome": {
+      "flag_ok": 0,
+      "fast_flag": 1
+    },
+    "pre": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "post": {
+      "fast_flag": 1,
+      "borg_speed": 110,
+      "engine_speed": 110,
+      "fast_timer": 0,
+      "sprint_timer": 0
+    }
+  },
+  "monster_msg": {
+    "exit": 0,
+    "passed": true,
+    "state": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "outcome": {
+      "flag_ok": 1,
+      "fast_flag": 1
+    },
+    "pre": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "post": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120,
+      "fast_timer": 30,
+      "sprint_timer": 0
+    }
+  },
+  "overlap": {
+    "exit": 0,
+    "passed": false,
+    "state": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "outcome": {
+      "flag_ok": 0,
+      "fast_flag": 1
+    },
+    "pre": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "post": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120,
+      "fast_timer": 0,
+      "sprint_timer": 30
+    }
+  },
+  "missed_end": {
+    "exit": 0,
+    "passed": false,
+    "state": {
+      "fast_flag": 1,
+      "borg_speed": 110,
+      "engine_speed": 110
+    },
+    "outcome": {
+      "flag_ok": 0,
+      "fast_flag": 1
+    },
+    "pre": {
+      "fast_flag": 1,
+      "borg_speed": 120,
+      "engine_speed": 120
+    },
+    "post": {
+      "fast_flag": 1,
+      "borg_speed": 110,
+      "engine_speed": 110,
+      "fast_timer": 0,
+      "sprint_timer": 0
+    }
+  }
+}
