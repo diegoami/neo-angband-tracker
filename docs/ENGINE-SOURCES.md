@@ -254,3 +254,13 @@ and gates are in `docs/runs/2026-12-05-c-refresh-688/`. A clean merge of `angban
 stays at `574b618c3`. Covered source issues carry the temporary `merged-upstream` label until the
 import is pushed; three residuals are stored under `patches/upstream-c/` on base `57ec343de`.
 `c-upstream-watch` was not run (no `gh` read access to `angband/angband`).
+
+### Import receipt — 2026-12-05
+
+`workbench/c-borg` was fast-forwarded to `a158c548a` (normal merge of `angband/master` `57ec343de`;
+`src/`, `tests/` and `CMakeLists.txt` identical to the gated upstream tree, 967/967 unit and 5/5
+frontend). Only the upstream `dos.yaml` and `release.yaml` changes came in; no trigger, job, secret or
+tag change, and `node tools/check-fork-workflows.mjs` passes. Source issues #644, #661, #662, #98, #52,
+#34, #648, #237 and #238 were closed under RULES 9 and the temporary `merged-upstream` label removed.
+`c-borg-reference` stays at `574b618c3`. [#646](https://github.com/diegoami/neo-angband-tracker/issues/646)
+gate 2 and the three residual patches under `patches/upstream-c/` remain open.
