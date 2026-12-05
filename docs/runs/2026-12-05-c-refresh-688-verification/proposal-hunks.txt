@@ -1,0 +1,157 @@
+pr/c-borg-map-dump-cancel 540f62196
+diff --git a/src/borg/borg-log.c b/src/borg/borg-log.c
+@@ -201,0 +202,4 @@ void borg_write_map(bool ask)
+
+task/c-borg-activation-lookups 891d0cb9c
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -4634 +4634 @@ int borg_calculate_attack_effectiveness(int attack_type)
+@@ -4694 +4694 @@ int borg_calculate_attack_effectiveness(int attack_type)
+
+task/c-borg-arc-grid-angle 7f33e9fbf
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -1969,2 +1969,2 @@ static int borg_launch_arc_at_location(
+
+task/c-borg-blows-single-weight d7b42db02
+diff --git a/src/borg/borg-trait.c b/src/borg/borg-trait.c
+@@ -1042 +1042,3 @@ int borg_calc_blows(borg_item *item)
+
+task/c-borg-both-ring-slots 46c14b282
+diff --git a/src/borg/borg-item-use.c b/src/borg/borg-item-use.c
+@@ -731 +731 @@ bool borg_equips_ring(int ring_sval)
+@@ -786 +786 @@ bool borg_activate_ring(int ring_sval)
+
+task/c-borg-brand-need-single b30afa1a6
+diff --git a/src/borg/borg-trait.c b/src/borg/borg-trait.c
+@@ -1193,15 +1192,0 @@ static void borg_notice_ammo(int slot)
+
+task/c-borg-cold-melee-resistance d504eb3d2
+diff --git a/src/borg/borg-danger.c b/src/borg/borg-danger.c
+@@ -269 +269 @@ static int borg_danger_physical(int i, bool full_damage)
+
+task/c-borg-detect-panel-bounds 02fb00af6
+diff --git a/src/borg/borg-update.c b/src/borg/borg-update.c
+@@ -1323 +1323,4 @@ static void borg_handle_self(char *str)
+@@ -1326,0 +1330,3 @@ static void borg_handle_self(char *str)
+@@ -1375 +1381 @@ static void borg_handle_self(char *str)
+@@ -1388 +1394 @@ static void borg_handle_self(char *str)
+@@ -1401 +1407 @@ static void borg_handle_self(char *str)
+@@ -1414 +1420 @@ static void borg_handle_self(char *str)
+@@ -1433 +1439 @@ static void borg_handle_self(char *str)
+@@ -1458 +1464 @@ static void borg_handle_self(char *str)
+@@ -1471 +1477 @@ static void borg_handle_self(char *str)
+@@ -1993,14 +1999,11 @@ void borg_update(void)
+
+task/c-borg-dispel-life-filter 6912b85cb
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -581 +581,2 @@ static int borg_launch_damage_one(int i, int dam, int typ, int ammo_location)
+@@ -583,3 +584,2 @@ static int borg_launch_damage_one(int i, int dam, int typ, int ammo_location)
+
+task/c-borg-dispel-los-walk 53ef84c74
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -1498 +1498 @@ static int borg_launch_bolt_at_location(
+@@ -1503 +1503 @@ static int borg_launch_bolt_at_location(
+@@ -1786 +1786 @@ int borg_launch_bolt(int rad, int dam, int typ, int max, int ammo_location)
+
+task/c-borg-dispel-single-reserve e5da34177
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -2711,5 +2710,0 @@ static int borg_attack_aux_spell_dispel(
+
+task/c-borg-exact-unseen-name cad765806
+diff --git a/src/borg/borg-flow-kill.c b/src/borg/borg-flow-kill.c
+@@ -1290 +1290 @@ int borg_locate_kill(char *who, struct loc c, int r)
+
+task/c-borg-frighten-scored-as-fear a49b7a6c1
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -3926,0 +3927,2 @@ int borg_calculate_attack_effectiveness(int attack_type)
+@@ -3928 +3930 @@ int borg_calculate_attack_effectiveness(int attack_type)
+
+task/c-borg-glow-array-bound d4dcb983c
+diff --git a/src/borg/borg-flow-misc.c b/src/borg/borg-flow-misc.c
+@@ -841,0 +842,5 @@ bool borg_flow_light(int why)
+
+task/c-borg-glyph-track-guard ec172531e
+diff --git a/src/borg/borg-messages.c b/src/borg/borg-messages.c
+@@ -1199,4 +1199,8 @@ static void borg_parse_aux(char *msg, int len)
+
+task/c-borg-healing-potion-timing cedf25eb7
+diff --git a/src/borg/borg-item-use.c b/src/borg/borg-item-use.c
+@@ -59 +59,2 @@ bool borg_quaff_crit(bool no_check)
+
+task/c-borg-launch-no-target 405e4fd48
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -2139,2 +2139,3 @@ int borg_attack_aux_launch(void)
+
+task/c-borg-light-mod-once 66b183340
+diff --git a/src/borg/borg-trait.c b/src/borg/borg-trait.c
+@@ -1527,2 +1526,0 @@ static void borg_notice_equipment(void)
+
+task/c-borg-per-spell-projectile b223c4f18
+diff --git a/src/borg/borg-danger.c b/src/borg/borg-danger.c
+@@ -566 +565,0 @@ static int borg_danger_spell(
+@@ -613,0 +613 @@ static int borg_danger_spell(
+
+task/c-borg-reaction-reset db63ca356
+diff --git a/src/borg/borg-caution.c b/src/borg/borg-caution.c
+@@ -920 +920 @@ bool borg_caution(void)
+diff --git a/src/borg/borg-messages.c b/src/borg/borg-messages.c
+@@ -443 +443 @@ static void borg_parse_aux(char *msg, int len)
+@@ -447 +447 @@ static void borg_parse_aux(char *msg, int len)
+
+task/c-borg-regen-simulation 31a042d00
+diff --git a/src/borg/borg-fight-perm.c b/src/borg/borg-fight-perm.c
+@@ -461,0 +462,4 @@ static int borg_perma_aux_regen(void)
+
+task/c-borg-reserve-near-monsters 7b4ecd6b8
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -2579 +2579 @@ static int borg_attack_aux_spell_bolt_reserve(
+@@ -2582,10 +2582,6 @@ static int borg_attack_aux_spell_bolt_reserve(
+@@ -2593 +2589,4 @@ static int borg_attack_aux_spell_bolt_reserve(
+
+task/c-borg-safer-swap b6bdf554a
+diff --git a/src/borg/borg-item-wear.c b/src/borg/borg-item-wear.c
+@@ -540,2 +540,2 @@ bool borg_backup_swap(int p)
+@@ -562,3 +561,0 @@ bool borg_backup_swap(int p)
+@@ -703 +700 @@ bool borg_backup_swap(int p)
+
+task/c-borg-slay-traits 720ab3c4f
+diff --git a/src/borg/borg-trait.c b/src/borg/borg-trait.c
+@@ -1447,9 +1447,29 @@ static void borg_notice_equipment(void)
+
+task/c-borg-slay-traits-max 720ab3c4f
+diff --git a/src/borg/borg-trait.c b/src/borg/borg-trait.c
+@@ -1447,9 +1447,29 @@ static void borg_notice_equipment(void)
+
+task/c-borg-staff-holy-los fe34f38d0
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -1498 +1498 @@ static int borg_launch_bolt_at_location(
+@@ -1503 +1503 @@ static int borg_launch_bolt_at_location(
+@@ -1786 +1786 @@ int borg_launch_bolt(int rad, int dam, int typ, int max, int ammo_location)
+@@ -4719,0 +4720,3 @@ int borg_calculate_attack_effectiveness(int attack_type)
+
+task/c-borg-surrounded-elseif d366ef4e7
+diff --git a/src/borg/borg-escape.c b/src/borg/borg-escape.c
+@@ -235 +235,3 @@ bool borg_surrounded(void)
+
+task/c-borg-thrust-adjacent 1ab30ef0b
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -289,2 +289,6 @@ static int borg_attack_aux_thrust(void)
+
+task/c-borg-tp-other-reader 25f8a4382
+diff --git a/src/borg/borg-danger.c b/src/borg/borg-danger.c
+@@ -2324 +2324 @@ int borg_danger_one_kill(
+
+task/c-borg-use-enlightenment 526906c0f
+diff --git a/src/borg/borg-item-use.c b/src/borg/borg-item-use.c
+@@ -1118 +1118 @@ bool borg_use_things(void)
+@@ -1122,0 +1123,3 @@ bool borg_use_things(void)
+
+task/c-borg-vampire-strike-distance 0119d5dae
+diff --git a/src/borg/borg-fight-attack.c b/src/borg/borg-fight-attack.c
+@@ -3542 +3542 @@ static int borg_attack_aux_vampire_strike(void)
+
+task/c-borg-what-text-terminates e7f670fa4
+diff --git a/src/borg/borg-messages.c b/src/borg/borg-messages.c
+@@ -193 +193,2 @@ bool borg_get_messages(struct keypress* key, struct loc cursor)
+@@ -231 +232,2 @@ bool borg_get_messages(struct keypress* key, struct loc cursor)
+@@ -238 +240,2 @@ bool borg_get_messages(struct keypress* key, struct loc cursor)
+@@ -274 +277,2 @@ bool borg_get_messages(struct keypress* key, struct loc cursor)

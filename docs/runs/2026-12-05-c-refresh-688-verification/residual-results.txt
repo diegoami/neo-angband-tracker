@@ -1,0 +1,16 @@
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=unlight level=20 strength=0 radius=4 engine=1,0 borg=1,0
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=torch level=20 strength=2 radius=1 engine=1,0 borg=1,0
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=frontier step=1 targets=1
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=known step=0 targets=0
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed

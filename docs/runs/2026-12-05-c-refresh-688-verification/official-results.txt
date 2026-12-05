@@ -1,0 +1,18 @@
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=unlight level=20 strength=0 radius=4 engine=1,0 borg=0,0
+[01;31mFailed[00m
+    native-c/light-residual-688:166: requirement 'inner_borg == inner_seen && outer_borg == outer_seen' failed
+native-c/light-residual-688 finished: 0/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=torch level=20 strength=2 radius=1 engine=1,0 borg=1,0
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=frontier step=0 targets=0
+[01;31mFailed[00m
+    native-c/light-residual-688:149: requirement 'took_step == streq(mode, "frontier")' failed
+native-c/light-residual-688 finished: 0/1 passed
+native-c/light-residual-688: starting...
+  light_map_record  OUTCOME mode=known step=0 targets=0
+[01;32mPassed[00m
+native-c/light-residual-688 finished: 1/1 passed

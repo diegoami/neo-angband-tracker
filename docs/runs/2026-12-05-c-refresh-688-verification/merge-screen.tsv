@@ -1,0 +1,54 @@
+branch	head	overlap	result
+pr/c-borg-map-dump-cancel	540f62196	src/borg/borg-log.c	clean
+task/c-borg-activation-lookups	891d0cb9c	src/borg/borg-fight-attack.c	clean
+task/c-borg-arc-grid-angle	7f33e9fbf	src/borg/borg-fight-attack.c	clean
+task/c-borg-blows-single-weight	d7b42db02	src/borg/borg-trait.c	clean
+task/c-borg-both-ring-slots	46c14b282	src/borg/borg-item-use.c	clean
+task/c-borg-brand-need-single	b30afa1a6	src/borg/borg-trait.c	clean
+task/c-borg-cold-melee-resistance	d504eb3d2	src/borg/borg-danger.c	clean
+task/c-borg-detect-panel-bounds	02fb00af6	src/borg/borg-update.c	clean
+task/c-borg-dispel-life-filter	6912b85cb	src/borg/borg-fight-attack.c	clean
+task/c-borg-dispel-los-walk	53ef84c74	src/borg/borg-fight-attack.c	clean
+task/c-borg-dispel-single-reserve	e5da34177	src/borg/borg-fight-attack.c	clean
+task/c-borg-exact-unseen-name	cad765806	src/borg/borg-flow-kill.c	clean
+task/c-borg-frighten-scored-as-fear	a49b7a6c1	src/borg/borg-fight-attack.c	clean
+task/c-borg-glow-array-bound	d4dcb983c	src/borg/borg-flow-misc.c	clean
+task/c-borg-glyph-track-guard	ec172531e	src/borg/borg-messages.c	clean
+task/c-borg-healing-potion-timing	cedf25eb7	src/borg/borg-item-use.c	clean
+task/c-borg-launch-no-target	405e4fd48	src/borg/borg-fight-attack.c	clean
+task/c-borg-light-mod-once	66b183340	src/borg/borg-trait.c	clean
+task/c-borg-per-spell-projectile	b223c4f18	src/borg/borg-danger.c	clean
+task/c-borg-reaction-reset	db63ca356	src/borg/borg-caution.c,src/borg/borg-messages.c	CONFLICT (content): Merge conflict in src/borg/borg-messages.c
+task/c-borg-regen-simulation	31a042d00	src/borg/borg-fight-perm.c	clean
+task/c-borg-reserve-near-monsters	7b4ecd6b8	src/borg/borg-fight-attack.c	clean
+task/c-borg-safer-swap	b6bdf554a	src/borg/borg-item-wear.c	clean
+task/c-borg-slay-traits	720ab3c4f	src/borg/borg-trait.c	clean
+task/c-borg-slay-traits-max	720ab3c4f	src/borg/borg-trait.c	clean
+task/c-borg-staff-holy-los	fe34f38d0	src/borg/borg-fight-attack.c	clean
+task/c-borg-surrounded-elseif	d366ef4e7	src/borg/borg-escape.c	clean
+task/c-borg-thrust-adjacent	1ab30ef0b	src/borg/borg-fight-attack.c	clean
+task/c-borg-tp-other-reader	25f8a4382	src/borg/borg-danger.c	clean
+task/c-borg-use-enlightenment	526906c0f	src/borg/borg-item-use.c	clean
+task/c-borg-vampire-strike-distance	0119d5dae	src/borg/borg-fight-attack.c	clean
+task/c-borg-what-text-terminates	e7f670fa4	src/borg/borg-messages.c	clean
+task/deepdescent-590	e8c8cae0d	src/borg/borg-escape.c	CONFLICT (content): Merge conflict in src/borg/borg-escape.c
+task/deepdescent-590-r2	4c5ac132f	.github/workflows/dos.yaml,.github/workflows/release.yaml,lib/gamedata/chest_trap.txt,lib/gamedata/constants.txt,lib/tiles/list.txt,src/borg/borg-caution.c,src/borg/borg-cave-light.c,src/borg/borg-commands.c,src/borg/borg-danger.c,src/borg/borg-escape.c,src/borg/borg-escape.h,src/borg/borg-fight-attack.c,src/borg/borg-fight-defend.c,src/borg/borg-fight-perm.c,src/borg/borg-flow-kill.c,src/borg/borg-flow-misc.c,src/borg/borg-flow-stairs.c,src/borg/borg-item-analyze.c,src/borg/borg-item-use.c,src/borg/borg-item-wear.c,src/borg/borg-item.c,src/borg/borg-item.h,src/borg/borg-light.c,src/borg/borg-log.c,src/borg/borg-messages.c,src/borg/borg-power.c,src/borg/borg-reincarnate.c,src/borg/borg-trait-swap.c,src/borg/borg-trait.c,src/borg/borg-trait.h,src/borg/borg-update.c,src/borg/borg-update.h,src/borg/borg.c,src/borg/borg.h,src/borg/borg.txt,src/cmd-cave.c,src/cmd-obj.c,src/cmd-wizard.c,src/effect-handler-general.c,src/game-event.c,src/game-event.h,src/init.c,src/init.h,src/main-ibm.c,src/main-nds-arm7.c,src/main-sdl2.c,src/main-win.c,src/mon-attack.c,src/mon-blows.c,src/mon-init.c,src/mon-lore.c,src/mon-lore.h,src/mon-move.c,src/mon-timed.c,src/mon-util.c,src/obj-chest.c,src/obj-randart.c,src/obj-slays.c,src/object.h,src/option.h,src/parser.h,src/player-attack.h,src/player-calcs.h,src/player-history.h,src/player-quest.h,src/player-timed.h,src/player-util.h,src/player.h,src/project-mon.c,src/project.h,src/randname.h,src/score.h,src/sdl2/pui-ctrl.c,src/sdl2/pui-ctrl.h,src/sdl2/pui-dlg.c,src/sdl2/pui-dlg.h,src/snd-sdl.h,src/sound.h,src/source.h,src/store.h,src/target.h,src/tests/parse/z-info.c,src/ui-display.c,src/ui-entry-combiner.c,src/ui-game.c,src/ui-game.h,src/ui-menu.h,src/ui-mon-lore.c,src/ui-object.h,src/ui-options.c,src/ui-output.h,src/ui-player-properties.h,src/ui-term.c,src/ui-term.h,src/wizard.h,src/z-color.h,src/z-util.c,src/z-util.h	clean
+task/flowkillhall-98	42f1add6a	src/borg/borg-flow-kill.c	clean
+task/iswarded-198	62242ac26	src/borg/borg-messages.c	CONFLICT (content): Merge conflict in src/borg/borg-messages.c
+task/iswarded-198-r2	185706deb	.github/workflows/dos.yaml,.github/workflows/release.yaml,lib/gamedata/chest_trap.txt,lib/gamedata/constants.txt,lib/tiles/list.txt,src/borg/borg-caution.c,src/borg/borg-cave-light.c,src/borg/borg-commands.c,src/borg/borg-danger.c,src/borg/borg-escape.c,src/borg/borg-escape.h,src/borg/borg-fight-attack.c,src/borg/borg-fight-defend.c,src/borg/borg-fight-perm.c,src/borg/borg-flow-kill.c,src/borg/borg-flow-misc.c,src/borg/borg-flow-stairs.c,src/borg/borg-item-analyze.c,src/borg/borg-item-use.c,src/borg/borg-item-wear.c,src/borg/borg-item.c,src/borg/borg-item.h,src/borg/borg-light.c,src/borg/borg-log.c,src/borg/borg-messages.c,src/borg/borg-power.c,src/borg/borg-reincarnate.c,src/borg/borg-trait-swap.c,src/borg/borg-trait.c,src/borg/borg-trait.h,src/borg/borg-update.c,src/borg/borg-update.h,src/borg/borg.c,src/borg/borg.h,src/borg/borg.txt,src/cmd-cave.c,src/cmd-obj.c,src/cmd-wizard.c,src/effect-handler-general.c,src/game-event.c,src/game-event.h,src/init.c,src/init.h,src/main-ibm.c,src/main-nds-arm7.c,src/main-sdl2.c,src/main-win.c,src/mon-attack.c,src/mon-blows.c,src/mon-init.c,src/mon-lore.c,src/mon-lore.h,src/mon-move.c,src/mon-timed.c,src/mon-util.c,src/obj-chest.c,src/obj-randart.c,src/obj-slays.c,src/object.h,src/option.h,src/parser.h,src/player-attack.h,src/player-calcs.h,src/player-history.h,src/player-quest.h,src/player-timed.h,src/player-util.h,src/player.h,src/project-mon.c,src/project.h,src/randname.h,src/score.h,src/sdl2/pui-ctrl.c,src/sdl2/pui-ctrl.h,src/sdl2/pui-dlg.c,src/sdl2/pui-dlg.h,src/snd-sdl.h,src/sound.h,src/source.h,src/store.h,src/target.h,src/tests/parse/z-info.c,src/ui-display.c,src/ui-entry-combiner.c,src/ui-game.c,src/ui-game.h,src/ui-menu.h,src/ui-mon-lore.c,src/ui-object.h,src/ui-options.c,src/ui-output.h,src/ui-player-properties.h,src/ui-term.c,src/ui-term.h,src/wizard.h,src/z-color.h,src/z-util.c,src/z-util.h	clean
+task/killpower-662	d13398c3f	src/borg/borg-flow-kill.c	clean
+task/killpower-662-zero	446ddac23	src/borg/borg-fight-attack.c,src/borg/borg-flow-kill.c	clean
+task/killpower-662-zero-r2	51f32d490	.github/workflows/dos.yaml,.github/workflows/release.yaml,lib/gamedata/chest_trap.txt,lib/gamedata/constants.txt,lib/tiles/list.txt,src/borg/borg-caution.c,src/borg/borg-cave-light.c,src/borg/borg-commands.c,src/borg/borg-danger.c,src/borg/borg-escape.c,src/borg/borg-escape.h,src/borg/borg-fight-attack.c,src/borg/borg-fight-defend.c,src/borg/borg-fight-perm.c,src/borg/borg-flow-kill.c,src/borg/borg-flow-misc.c,src/borg/borg-flow-stairs.c,src/borg/borg-item-analyze.c,src/borg/borg-item-use.c,src/borg/borg-item-wear.c,src/borg/borg-item.c,src/borg/borg-item.h,src/borg/borg-light.c,src/borg/borg-log.c,src/borg/borg-messages.c,src/borg/borg-power.c,src/borg/borg-reincarnate.c,src/borg/borg-trait-swap.c,src/borg/borg-trait.c,src/borg/borg-trait.h,src/borg/borg-update.c,src/borg/borg-update.h,src/borg/borg.c,src/borg/borg.h,src/borg/borg.txt,src/cmd-cave.c,src/cmd-obj.c,src/cmd-wizard.c,src/effect-handler-general.c,src/game-event.c,src/game-event.h,src/init.c,src/init.h,src/main-ibm.c,src/main-nds-arm7.c,src/main-sdl2.c,src/main-win.c,src/mon-attack.c,src/mon-blows.c,src/mon-init.c,src/mon-lore.c,src/mon-lore.h,src/mon-move.c,src/mon-timed.c,src/mon-util.c,src/obj-chest.c,src/obj-randart.c,src/obj-slays.c,src/object.h,src/option.h,src/parser.h,src/player-attack.h,src/player-calcs.h,src/player-history.h,src/player-quest.h,src/player-timed.h,src/player-util.h,src/player.h,src/project-mon.c,src/project.h,src/randname.h,src/score.h,src/sdl2/pui-ctrl.c,src/sdl2/pui-ctrl.h,src/sdl2/pui-dlg.c,src/sdl2/pui-dlg.h,src/snd-sdl.h,src/sound.h,src/source.h,src/store.h,src/target.h,src/tests/parse/z-info.c,src/ui-display.c,src/ui-entry-combiner.c,src/ui-game.c,src/ui-game.h,src/ui-menu.h,src/ui-mon-lore.c,src/ui-object.h,src/ui-options.c,src/ui-output.h,src/ui-player-properties.h,src/ui-term.c,src/ui-term.h,src/wizard.h,src/z-color.h,src/z-util.c,src/z-util.h	clean
+task/lightmap-644	d8d31359e	src/borg/borg-cave-light.c,src/borg/borg-light.c	CONFLICT (content): Merge conflict in src/borg/borg-cave-light.c
+task/lightmap-644-short	525923630	src/borg/borg-cave-light.c,src/borg/borg-light.c,src/borg/borg-trait.c	clean
+task/rebirthkey-52	85e7ce6c6	src/borg/borg-reincarnate.c	clean
+task/recallpoison-661	dd03310ec	src/borg/borg-caution.c	clean
+task/ringslot-86	aa3bf51c9	src/borg/borg-item-wear.c	clean
+task/speedmodel-648	4a2f98f68	src/borg/borg-trait.c	CONFLICT (content): Merge conflict in src/borg/borg-trait.c
+task/stairphase-34	2176cf71c	src/borg/borg-escape.c	CONFLICT (content): Merge conflict in src/borg/borg-escape.c
+task/swapacid-199	eddbf5b82	src/borg/borg-trait-swap.c	clean
+task/wearskip-85	5d73e0c21	src/borg/borg-item-wear.c	clean
+exp/killpower-bar-a	8235dfe38	src/borg/borg-flow-kill.c	clean
+exp/killpower-bar-a1	0c9db43aa	src/borg/borg-flow-kill.c	CONFLICT (content): Merge conflict in src/borg/borg-flow-kill.c
+exp/killpower-bar-acap	808d5567c	src/borg/borg-fight-attack.c,src/borg/borg-flow-kill.c	clean
+parked/lightmap-644-unlight-review	e017f1c54	src/borg/borg-cave-light.c,src/borg/borg-light.c,src/borg/borg-trait.c,src/borg/borg-update.c,src/borg/borg.h	CONFLICT (content): Merge conflict in src/borg/borg-cave-light.c
