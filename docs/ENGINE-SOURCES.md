@@ -264,3 +264,13 @@ tag change, and `node tools/check-fork-workflows.mjs` passes. Source issues #644
 #34, #648, #237 and #238 were closed under RULES 9 and the temporary `merged-upstream` label removed.
 `c-borg-reference` stays at `574b618c3`. [#646](https://github.com/diegoami/neo-angband-tracker/issues/646)
 gate 2 and the three residual patches under `patches/upstream-c/` remain open.
+
+### Residual PRs and retired proposals — 2026-12-05
+
+The three rebased residuals are draft PRs on a new base branch `c-original` (a mirror of
+`angband/master` `57ec343de`, refreshed fast-forward only): [#689](https://github.com/diegoami/neo-angband-tracker/pull/689)
+(0-hp attacks, replaces #681), [#690](https://github.com/diegoami/neo-angband-tracker/pull/690) (rune
+bounds guard, replaces #452) and [#691](https://github.com/diegoami/neo-angband-tracker/pull/691) (Deep
+Descent, replaces #604). Covered proposal PRs #660, #684, #349, #665, #669, #678, #679, #680, #672,
+#573, #579 and #473 were closed unmerged with `c-proposal/postponed`; every branch and patch is kept.
+`c-borg-reference` stays at `574b618c3`; the evidence PRs on master and #685 are untouched.
