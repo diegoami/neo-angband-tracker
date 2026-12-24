@@ -1,0 +1,6 @@
+OUTCOME mode=die game_said="3 wolves die." deaths_counted=0 of 3 blamed_on_ghost=3 still_tracked=0 really_there=0 WRONG
+OUTCOME mode=dark game_said="3 wolves die." deaths_counted=0 of 3 blamed_on_ghost=3 still_tracked=3 really_there=0 WRONG
+OUTCOME mode=derived game_said="3 brown molds die." deaths_counted=0 of 3 blamed_on_ghost=3 still_tracked=3 really_there=0 WRONG
+OUTCOME mode=stun game_said="3 wolves are no longer stunned." deaths_counted=0 of 0 blamed_on_ghost=3 still_tracked=3 really_there=3 WRONG
+OUTCOME mode=unseen game_said="3 monsters die." deaths_counted=0 of 0 blamed_on_ghost=3 still_tracked=0 really_there=0 WRONG
+OUTCOME mode=one game_said="The wolf dies." deaths_counted=1 of 1 blamed_on_ghost=0 still_tracked=2 really_there=2 ok
