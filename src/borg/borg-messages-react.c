@@ -23,6 +23,7 @@
 
 #include "../cmds.h"
 
+#include "borg-flow-kill.h"
 #include "borg-io.h"
 #include "borg-log.h"
 #include "borg-messages.h"
@@ -39,7 +40,9 @@
  */
 void borg_react(const char *msg, const char *buf)
 {
-    int len;
+    int         len;
+    int         copies = 1;
+    const char *what   = strchr(buf, ':');
 
     if (borg.dont_react || borg.trait[BI_ISPARALYZED]) {
         borg_note("# Ignoring messages.");
@@ -72,20 +75,28 @@ void borg_react(const char *msg, const char *buf)
         return;
     }
 
-    /* Assume not used yet */
-    borg_msg_use[borg_msg_num] = 0;
+    /* "3 wolves die." is about three of the monsters being tracked */
+    if (what && (prefix(buf, "DIED:") || prefix(buf, "BLINK:")))
+        copies = MAX(1, MIN(atoi(what + 1), borg_kills_cnt));
 
-    /* Save the message position */
-    borg_msg_pos[borg_msg_num] = borg_msg_len;
+    while (copies-- > 0 && borg_msg_num < borg_msg_max
+           && borg_msg_len + len + 1 <= borg_msg_siz) {
+        /* Assume not used yet */
+        borg_msg_use[borg_msg_num] = 0;
 
-    /* Save the message text */
-    my_strcpy(borg_msg_buf + borg_msg_len, buf, borg_msg_siz - borg_msg_len);
+        /* Save the message position */
+        borg_msg_pos[borg_msg_num] = borg_msg_len;
 
-    /* Advance the buf */
-    borg_msg_len += len + 1;
+        /* Save the message text */
+        my_strcpy(
+            borg_msg_buf + borg_msg_len, buf, borg_msg_siz - borg_msg_len);
 
-    /* Advance the pos */
-    borg_msg_num++;
+        /* Advance the buf */
+        borg_msg_len += len + 1;
+
+        /* Advance the pos */
+        borg_msg_num++;
+    }
 }
 
 /*
