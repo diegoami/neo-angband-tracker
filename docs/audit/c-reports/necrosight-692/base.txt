@@ -1,0 +1,12 @@
+OUTCOME mode=sweep level=1 strength=0 game=100000000 borg=000000000 WRONG
+OUTCOME mode=sweep level=5 strength=0 game=100000000 borg=000000000 WRONG
+OUTCOME mode=sweep level=6 strength=0 game=110000000 borg=000000000 WRONG
+OUTCOME mode=sweep level=12 strength=0 game=111000000 borg=000000000 WRONG
+OUTCOME mode=sweep level=20 strength=0 game=111100000 borg=000000000 WRONG
+OUTCOME mode=sweep level=30 strength=0 game=111111000 borg=000000000 WRONG
+OUTCOME mode=sweep level=50 strength=0 game=111111111 borg=000000000 WRONG
+OUTCOME mode=gone level=20 game_sees_grid=1 monster_there=0 borg_believes_monster=1 danger_before=24 danger_after=24
+OUTCOME mode=torch level=20 strength=2 game=100000000 borg=100000000 ok
+OUTCOME mode=gonetorch level=20 game_sees_grid=1 monster_there=0 borg_believes_monster=0 danger_before=8 danger_after=0
+OUTCOME mode=frontier step=0 targets=0
+OUTCOME mode=known step=0 targets=0
