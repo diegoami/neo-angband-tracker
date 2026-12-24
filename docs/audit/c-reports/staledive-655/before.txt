@@ -1,0 +1,8 @@
+OUTCOME mode=lowfood food=2 hungry=0 not_ready="restock food < 3" think1_keys="" acted=1 keys=">" went_down=1 want=0 WRONG
+OUTCOME mode=hungry food=16 hungry=1 not_ready="" think1_keys="" acted=1 keys=">" went_down=1 want=0 WRONG
+OUTCOME mode=unprepared food=4 hungry=0 not_ready="5 Food" think1_keys="" acted=1 keys=">" went_down=1 want=0 WRONG
+OUTCOME mode=fit food=16 hungry=0 not_ready="" think1_keys="" acted=1 keys=">" went_down=1 want=1 ok
+OUTCOME mode=noup food=2 hungry=0 not_ready="restock food < 3" think1_keys="" acted=1 keys=">" went_down=1 want=1 ok
+OUTCOME mode=flee food=4 hungry=0 not_ready="5 Food" think1_keys="" acted=1 keys=">" went_down=1 want=1 ok
+OUTCOME mode=scary food=2 hungry=0 not_ready="restock food < 3" think1_keys="" acted=1 keys=">" went_down=1 want=1 ok
+OUTCOME mode=danger food=4 hungry=0 not_ready="5 Food" think1_keys="" acted=1 keys=">" went_down=1 want=1 ok
