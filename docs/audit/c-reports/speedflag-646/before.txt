@@ -1,0 +1,7 @@
+OUTCOME mode=fast during: game=120 borg=120  later: game=110 borg=120 WRONG
+OUTCOME mode=sprint during: game=120 borg=120  later: game=110 borg=120 WRONG
+OUTCOME mode=terror during: game=120 borg=120  later: game=110 borg=120 WRONG
+OUTCOME mode=stone during: game=105 borg=105  later: game=110 borg=105 WRONG
+OUTCOME mode=slow during: game=100 borg=100  later: game=110 borg=100 WRONG
+OUTCOME mode=lasting during: game=120 borg=120  later: game=120 borg=120 ok
+OUTCOME mode=message during: game=120 borg=120  later: game=110 borg=110 ok
