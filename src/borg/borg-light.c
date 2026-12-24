@@ -181,6 +181,19 @@ bool borg_check_light_only(void)
         /* This is quite an arbitrary cutoff */
         if (corners > 2)
             return false;
+
+        /* Don't bother if everything around is lit already */
+        bool dark = !square_isglow(cave, borg.c);
+        for (i = 0; i < 8 && !dark; i++) {
+            struct loc grid = loc_sum(borg.c, ddgrid_ddd[i]);
+
+            if (square_in_bounds_fully(cave, grid)
+                && borg_cave_floor_grid(&borg_grids[grid.y][grid.x])
+                && !square_isglow(cave, grid))
+                dark = true;
+        }
+        if (!dark)
+            return false;
     } else if (borg.trait[BI_LIGHT] > 2) {
         int x, y;
         int floors = 0;
