@@ -1358,6 +1358,9 @@ bool borg_caution(void)
                 /* Note */
                 borg_note("# Desperate for Stairs (one)");
 
+                /* Take them on arrival */
+                borg.stair_less = true;
+
                 borg.status.desperate = false;
                 return true;
             }
@@ -1370,6 +1373,9 @@ bool borg_caution(void)
             if (borg_flow_stair_less(GOAL_FLEE, false)) {
                 /* Note */
                 borg_note("# Desperate for Stairs (two)");
+
+                /* Take them on arrival */
+                borg.stair_less = true;
 
                 borg.status.desperate = false;
                 return true;
@@ -1410,6 +1416,9 @@ bool borg_caution(void)
                     /* Note */
                     borg_note("# Desperate for Stairs (three)");
 
+                    /* Take them on arrival */
+                    borg.stair_less = true;
+
                     borg.status.desperate = false;
                     return true;
                 }
@@ -1423,6 +1432,9 @@ bool borg_caution(void)
             if (borg_flow_stair_more(GOAL_FLEE, false, false)) {
                 /* Note */
                 borg_note("# Desperate for Stairs (four)");
+
+                /* Take them on arrival */
+                borg.stair_more = true;
 
                 borg.status.desperate = false;
                 return true;
