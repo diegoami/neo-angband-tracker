@@ -55,6 +55,11 @@ extern bool borg_flow_stair_both(int why, bool sneak);
 extern bool borg_flow_stair_less(int why, bool sneak);
 
 /*
+ * Check whether the borg is willing to go down a level.
+ */
+extern bool borg_may_dive(bool brave);
+
+/*
  * Prepare to flow towards "down" stairs
  */
 extern bool borg_flow_stair_more(int why, bool sneak, bool brave);
