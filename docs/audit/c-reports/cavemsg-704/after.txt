@@ -1,0 +1,24 @@
+OUTCOME mode=spider recovers: game_said="The cave spider is no longer stunned." reaction=[PAIN:The cave spider] ok
+OUTCOME mode=spider attacks: game_said="The cave spider bites you." reaction=[HIT_BY:The cave spider] ok
+OUTCOME mode=spider dies: game_said="The cave spider dies." reaction=[DIED:The cave spider] ok
+OUTCOME mode=lizard recovers: game_said="The cave lizard is no longer stunned." reaction=[PAIN:The cave lizard] ok
+OUTCOME mode=lizard attacks: game_said="The cave lizard bites you." reaction=[HIT_BY:The cave lizard] ok
+OUTCOME mode=lizard dies: game_said="The cave lizard dies." reaction=[DIED:The cave lizard] ok
+OUTCOME mode=orc recovers: game_said="The cave orc is no longer stunned." reaction=[PAIN:The cave orc] ok
+OUTCOME mode=orc attacks: game_said="The cave orc hits you." reaction=[HIT_BY:The cave orc] ok
+OUTCOME mode=orc dies: game_said="The cave orc dies." reaction=[DIED:The cave orc] ok
+OUTCOME mode=bear recovers: game_said="The cave bear is no longer stunned." reaction=[PAIN:The cave bear] ok
+OUTCOME mode=bear attacks: game_said="The cave bear bites you." reaction=[HIT_BY:The cave bear] ok
+OUTCOME mode=bear dies: game_said="The cave bear dies." reaction=[DIED:The cave bear] ok
+OUTCOME mode=ogre recovers: game_said="The cave ogre is no longer stunned." reaction=[PAIN:The cave ogre] ok
+OUTCOME mode=ogre attacks: game_said="The cave ogre hits you." reaction=[HIT_BY:The cave ogre] ok
+OUTCOME mode=ogre dies: game_said="The cave ogre dies." reaction=[DIED:The cave ogre] ok
+OUTCOME mode=troll recovers: game_said="The cave troll is no longer stunned." reaction=[PAIN:The cave troll] ok
+OUTCOME mode=troll attacks: game_said="The cave troll bites you." reaction=[HIT_BY:The cave troll] ok
+OUTCOME mode=troll dies: game_said="The cave troll dies." reaction=[DIED:The cave troll] ok
+OUTCOME mode=wolf recovers: game_said="The wolf is no longer stunned." reaction=[PAIN:The wolf] ok
+OUTCOME mode=wolf attacks: game_said="The wolf bites you." reaction=[HIT_BY:The wolf] ok
+OUTCOME mode=wolf dies: game_said="The wolf dies." reaction=[DIED:The wolf] ok
+OUTCOME mode=quake ceiling: game_said="The cave ceiling collapses on you!" reaction=[QUAKE:Somebody] ok
+OUTCOME mode=quake floor: game_said="The cave floor twists in an unnatural way!" reaction=[QUAKE:Somebody] ok
+OUTCOME mode=quake quake: game_said="The cave quakes!" reaction=[QUAKE:Somebody] ok
