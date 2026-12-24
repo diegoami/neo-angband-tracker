@@ -670,6 +670,18 @@ enum borg_need borg_maintain_light(void)
 }
 
 /*
+ * Can a light beam pass this grid, as far as the borg knows?  Passable rubble
+ * stops it, unless the borg is standing on it.
+ */
+static bool borg_beam_passes(int y, int x)
+{
+    if (borg_grids[y][x].feat == FEAT_PASS_RUBBLE)
+        return y == borg.c.y && x == borg.c.x;
+
+    return borg_cave_floor_bold(y, x) || borg_grids[y][x].feat == FEAT_NONE;
+}
+
+/*
  * This will look down a hallway and possibly light it up using
  * the Light Beam mage spell.  This spell is mostly used when
  * the borg is moving through the dungeon under boosted bravery.
@@ -714,8 +726,7 @@ bool borg_light_beam(bool simulation)
         if (panel_contains(borg.c.y - borg.trait[BI_LIGHT] - 1, borg.c.x)) {
             /* Check each grid in our light radius along the course */
             for (i = 0; i <= borg.trait[BI_LIGHT]; i++) {
-                if ((borg_cave_floor_bold(borg.c.y - i, borg.c.x) ||
-                    borg_grids[borg.c.y - i][borg.c.x].feat == FEAT_NONE)
+                if (borg_beam_passes(borg.c.y - i, borg.c.x)
                     && ag->feat == FEAT_NONE && blocked == false) {
                     /* note the direction */
                     dir = 8;
@@ -741,8 +752,7 @@ bool borg_light_beam(bool simulation)
             /* Check each grid in our light radius along the course */
             for (i = 0; i <= borg.trait[BI_LIGHT]; i++) {
                 /* all floors */
-                if ((borg_cave_floor_bold(borg.c.y + i, borg.c.x)
-                        || borg_grids[borg.c.y + i][borg.c.x].feat == FEAT_NONE)
+                if (borg_beam_passes(borg.c.y + i, borg.c.x)
                     && ag->feat == FEAT_NONE && blocked == false) {
                     /* note the direction */
                     dir = 2;
@@ -768,9 +778,7 @@ bool borg_light_beam(bool simulation)
             /* Check each grid in our light radius along the course */
             for (i = 0; i <= borg.trait[BI_LIGHT]; i++) {
                 /* all floors */
-                if ((borg_cave_floor_bold(borg.c.y, borg.c.x + i)
-                        || borg_grids[borg.c.y][borg.c.x + i].feat
-                               == FEAT_NONE)
+                if (borg_beam_passes(borg.c.y, borg.c.x + i)
                     && ag->feat == FEAT_NONE && blocked == false) {
                     /* note the direction */
                     dir = 6;
@@ -798,8 +806,7 @@ bool borg_light_beam(bool simulation)
                 /* Verify that there are no blockers in my light radius and
                  * the 1st grid beyond my light is not a floor nor a blocker
                  */
-                if ((borg_cave_floor_bold(borg.c.y, borg.c.x - i)
-                      || borg_grids[borg.c.y][borg.c.x - i].feat == FEAT_NONE)
+                if (borg_beam_passes(borg.c.y, borg.c.x - i)
                     && ag->feat == FEAT_NONE && blocked == false) {
                     /* note the direction */
                     dir = 4;
