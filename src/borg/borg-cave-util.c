@@ -53,6 +53,22 @@ bool borg_cave_floor_grid(borg_grid *ag)
 }
 
 /*
+ * Can I see through this grid.  Passable rubble can be stepped on, but it
+ * blocks sight and stops missiles and spells.
+ */
+bool borg_cave_sight_bold(int y, int x)
+{
+    return borg_cave_floor_bold(y, x)
+           && borg_grids[y][x].feat != FEAT_PASS_RUBBLE;
+}
+
+/* the same, for a grid that may be unknown or lava */
+bool borg_cave_sight_grid(borg_grid *ag)
+{
+    return borg_cave_floor_grid(ag) && ag->feat != FEAT_PASS_RUBBLE;
+}
+
+/*
  * Checks if a grid doesn't need a glyph to protect it
  */
 bool borg_feature_protected(borg_grid *ag)
