@@ -1,0 +1,2 @@
+OUTCOME mode=loaded speed=109 danger=216 swaps=0 promised=-1 got=-1 ok
+OUTCOME mode=light speed=110 danger=0 swaps=0 promised=-1 got=-1 ok
