@@ -1,0 +1,5 @@
+OUTCOME mode=stun game_said="You are no longer stunned." reaction=[PAIN:You] counted_as="player ghost" times=3 WRONG
+OUTCOME mode=confused game_said="You are no longer confused." reaction=[PAIN:You] counted_as="player ghost" times=3 WRONG
+OUTCOME mode=held game_said="You can move again." reaction=none counted_as="player ghost" times=0 ok
+OUTCOME mode=monster game_said="The wolf is no longer stunned." reaction=[PAIN:The wolf] counted_as="wolf" times=1 ok
+OUTCOME mode=hurt game_said="The wolf howls in pain." reaction=[PAIN:The wolf] counted_as="wolf" times=1 ok
