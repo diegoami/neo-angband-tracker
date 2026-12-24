@@ -1,0 +1,2 @@
+OUTCOME mode=danger keys_in_danger="8" keys_on_stairs="" takes_stairs=0 WRONG
+OUTCOME mode=calm keys_in_danger="" keys_on_stairs="" takes_stairs=0 ok
