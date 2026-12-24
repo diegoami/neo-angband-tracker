@@ -3006,6 +3006,12 @@ static int borg_defend_aux_rest(void)
         if (d > z_info->max_range)
             continue;
 
+        /* A corridor does not stop a monster that is next to me */
+        if (!borg.morgoth_position && d <= 1 && kill->awake) {
+            borg_note("# Not resting. There is a monster next to me.");
+            return 0;
+        }
+
         /* If I can see Morgoth or a guy with Ranged Attacks, don't rest. */
         if (borg_los(borg.c.y, borg.c.x, kill->pos.y, kill->pos.x)
             && (kill->r_idx == borg.id.morgoth || kill->ranged_attack)
