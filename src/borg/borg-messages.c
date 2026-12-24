@@ -1121,8 +1121,12 @@ static void borg_parse_aux(char *msg, int len)
             return;
         }
     } else {
+        /* "You are no longer stunned." (etc) ends like a message about a
+         * monster, but is about the player */
+        bool about_player = prefix(msg, "You ");
+
         /* "It screams in pain." (etc) */
-        for (i = 0; suffix_pain[i]; i++) {
+        for (i = 0; !about_player && suffix_pain[i]; i++) {
             /* "It screams in pain." (etc) */
             if (suffix(msg, suffix_pain[i])) {
                 tmp = strlen(suffix_pain[i]);
