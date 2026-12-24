@@ -98,8 +98,8 @@ static bool borg_update_view_aux(int y, int x, int y1, int x1, int y2, int x2)
     g2_ag = &borg_grids[y2][x2];
 
     /* Check for walls */
-    f1 = (borg_cave_floor_grid(g1_ag));
-    f2 = (borg_cave_floor_grid(g2_ag));
+    f1 = (borg_cave_sight_grid(g1_ag));
+    f2 = (borg_cave_sight_grid(g2_ag));
 
     /* Totally blocked by physical walls */
     if (!f1 && !f2)
@@ -117,7 +117,7 @@ static bool borg_update_view_aux(int y, int x, int y1, int x1, int y2, int x2)
     ag = &borg_grids[y][x];
 
     /* Check for walls */
-    wall = (!borg_cave_floor_grid(ag));
+    wall = (!borg_cave_sight_grid(ag));
 
     /* Check the "ease" of visibility */
     vis1 = (v1 && (g1_ag->info & BORG_XTRA));
@@ -237,7 +237,7 @@ void borg_update_view(void)
         ag = &borg_grids[y + d][x + d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y + d, x + d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -250,7 +250,7 @@ void borg_update_view(void)
         ag = &borg_grids[y + d][x - d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y + d, x - d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -263,7 +263,7 @@ void borg_update_view(void)
         ag = &borg_grids[y - d][x + d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y - d, x + d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -276,7 +276,7 @@ void borg_update_view(void)
         ag = &borg_grids[y - d][x - d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y - d, x - d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -290,7 +290,7 @@ void borg_update_view(void)
         ag = &borg_grids[y + d][x];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y + d, x);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -306,7 +306,7 @@ void borg_update_view(void)
         ag = &borg_grids[y - d][x];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y - d, x);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -321,7 +321,7 @@ void borg_update_view(void)
         ag = &borg_grids[y][x + d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y, x + d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
@@ -337,7 +337,7 @@ void borg_update_view(void)
         ag = &borg_grids[y][x - d];
         ag->info |= BORG_XTRA;
         borg_cave_view_hack(ag, y, x - d);
-        if (!borg_cave_floor_grid(ag))
+        if (!borg_cave_sight_grid(ag))
             break;
     }
 
