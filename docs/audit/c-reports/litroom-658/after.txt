@@ -1,0 +1,3 @@
+OUTCOME mode=litroom lit_at_end=1 scrolls_read=0 want=0 ok
+OUTCOME mode=darkroom lit_at_end=1 scrolls_read=1 want=1 ok
+OUTCOME mode=corridor lit_at_end=0 scrolls_read=0 want=0 ok
