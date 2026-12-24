@@ -552,6 +552,12 @@ void borg_follow_kill(int i)
     ox = kill->pos.x;
     oy = kill->pos.y;
 
+    /* Not here, even if I could not have seen it */
+    if (ox == borg.c.x && oy == borg.c.y) {
+        borg_delete_kill(i);
+        return;
+    }
+
     /* Out of sight */
     if (!borg_follow_kill_aux(i, oy, ox))
         return;
