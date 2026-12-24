@@ -1,0 +1,216 @@
+lev=20 base Mage seed=11   RESULT end=limit turn=300476 clevel=21 maxdepth=7 depth=7 hp=123/123 gold=859 exp=5852 secs=15 by="" n0=370 n1=0 n2=63 n3=0 n4=297 
+lev=20 comb Mage seed=11   RESULT end=limit turn=300363 clevel=21 maxdepth=5 depth=5 hp=123/123 gold=1602 exp=5787 secs=15 by="" n0=165 n1=0 n2=15 n3=0 n4=176 
+lev=20 comb Druid seed=11   RESULT end=died turn=60276 clevel=20 maxdepth=2 depth=0 hp=-98/152 gold=650 exp=4913 secs=7 by="burning to a cinder in lava" n0=1 n1=0 n2=13 n3=0 n4=44 
+lev=20 base Priest seed=11   RESULT end=limit turn=300566 clevel=20 maxdepth=5 depth=1 hp=157/157 gold=10 exp=4867 secs=18 by="" n0=568 n1=63 n2=39 n3=0 n4=89 
+lev=20 base Druid seed=11   RESULT end=limit turn=300009 clevel=21 maxdepth=5 depth=4 hp=155/155 gold=644 exp=5592 secs=31 by="" n0=7 n1=275 n2=170 n3=0 n4=258 
+lev=20 comb Warrior seed=11   RESULT end=limit turn=300004 clevel=20 maxdepth=16 depth=2 hp=239/239 gold=187 exp=4918 secs=55 by="" n0=38 n1=0 n2=27 n3=0 n4=0 
+lev=20 base Warrior seed=11   RESULT end=limit turn=300003 clevel=21 maxdepth=16 depth=1 hp=245/245 gold=141 exp=6313 secs=58 by="" n0=14 n1=668 n2=78 n3=0 n4=0 
+lev=20 comb Priest seed=11   RESULT end=limit turn=300003 clevel=20 maxdepth=7 depth=5 hp=157/157 gold=805 exp=5317 secs=23 by="" n0=407 n1=246 n2=76 n3=0 n4=201 
+lev=20 base Necromancer seed=11   RESULT end=limit turn=300006 clevel=21 maxdepth=7 depth=2 hp=145/145 gold=1070 exp=5657 secs=39 by="" n0=0 n1=4 n2=79 n3=0 n4=157 
+lev=20 comb Necromancer seed=11   RESULT end=limit turn=300008 clevel=21 maxdepth=10 depth=3 hp=145/145 gold=595 exp=6229 secs=31 by="" n0=0 n1=0 n2=41 n3=0 n4=225 
+lev=20 base Paladin seed=11   RESULT end=limit turn=300008 clevel=20 maxdepth=6 depth=6 hp=198/198 gold=1811 exp=4780 secs=28 by="" n0=678 n1=0 n2=35 n3=0 n4=193 
+lev=20 comb Paladin seed=11   RESULT end=limit turn=300001 clevel=20 maxdepth=10 depth=10 hp=198/198 gold=32 exp=4795 secs=30 by="" n0=328 n1=0 n2=3 n3=0 n4=228 
+lev=20 base Ranger seed=11   RESULT end=limit turn=300005 clevel=20 maxdepth=7 depth=5 hp=169/169 gold=2014 exp=4952 secs=23 by="" n0=11 n1=73 n2=12 n3=0 n4=103 
+lev=20 base Rogue seed=11   RESULT end=limit turn=300495 clevel=20 maxdepth=12 depth=1 hp=157/157 gold=1493 exp=5111 secs=26 by="" n0=5 n1=28 n2=78 n3=0 n4=125 
+lev=20 comb Rogue seed=11   RESULT end=limit turn=300006 clevel=20 maxdepth=6 depth=4 hp=157/157 gold=83 exp=5064 secs=28 by="" n0=6 n1=36 n2=20 n3=0 n4=146 
+lev=20 comb Ranger seed=11   RESULT end=died turn=276389 clevel=20 maxdepth=8 depth=8 hp=-2/169 gold=810 exp=5155 secs=23 by="a priest" n0=2 n1=49 n2=22 n3=0 n4=125 
+lev=20 comb Blackguard seed=11   RESULT end=limit turn=300093 clevel=20 maxdepth=17 depth=5 hp=204/204 gold=950 exp=5362 secs=42 by="" n0=12 n1=8 n2=54 n3=0 n4=4 
+lev=20 base Blackguard seed=11   RESULT end=limit turn=300002 clevel=21 maxdepth=12 depth=1 hp=209/209 gold=0 exp=5552 secs=55 by="" n0=11 n1=20 n2=39 n3=0 n4=11 
+lev=20 base Mage seed=12   RESULT end=limit turn=300004 clevel=21 maxdepth=1 depth=1 hp=136/136 gold=11 exp=5674 secs=12 by="" n0=404 n1=0 n2=30 n3=0 n4=116 
+lev=20 base Warrior seed=12   RESULT end=limit turn=300008 clevel=20 maxdepth=6 depth=1 hp=254/254 gold=870 exp=4808 secs=57 by="" n0=16 n1=0 n2=27 n3=0 n4=0 
+lev=20 comb Warrior seed=12   RESULT end=limit turn=300009 clevel=21 maxdepth=6 depth=6 hp=269/269 gold=4246 exp=5686 secs=55 by="" n0=16 n1=4 n2=38 n3=0 n4=0 
+lev=20 comb Mage seed=12   RESULT end=limit turn=300102 clevel=21 maxdepth=6 depth=5 hp=136/136 gold=2426 exp=5776 secs=15 by="" n0=255 n1=0 n2=14 n3=0 n4=300 
+lev=20 base Priest seed=12   RESULT end=limit turn=300045 clevel=20 maxdepth=7 depth=5 hp=162/162 gold=135 exp=5130 secs=18 by="" n0=401 n1=103 n2=27 n3=0 n4=145 
+lev=20 base Druid seed=12   RESULT end=limit turn=300063 clevel=21 maxdepth=6 depth=5 hp=171/171 gold=1098 exp=5414 secs=28 by="" n0=3 n1=8 n2=208 n3=0 n4=297 
+lev=20 comb Priest seed=12   RESULT end=limit turn=300021 clevel=20 maxdepth=7 depth=6 hp=167/167 gold=4828 exp=5159 secs=19 by="" n0=273 n1=79 n2=61 n3=0 n4=98 
+lev=20 comb Druid seed=12   RESULT end=limit turn=300050 clevel=21 maxdepth=12 depth=2 hp=171/171 gold=1134 exp=5426 secs=28 by="" n0=22 n1=13 n2=74 n3=0 n4=262 
+lev=20 base Necromancer seed=12   RESULT end=limit turn=300006 clevel=21 maxdepth=9 depth=0 hp=161/161 gold=364 exp=6040 secs=30 by="" n0=0 n1=0 n2=95 n3=0 n4=198 
+lev=20 base Paladin seed=12   RESULT end=limit turn=300018 clevel=20 maxdepth=6 depth=4 hp=209/209 gold=125 exp=4695 secs=27 by="" n0=457 n1=22 n2=9 n3=0 n4=204 
+lev=20 comb Necromancer seed=12   RESULT end=limit turn=300210 clevel=21 maxdepth=13 depth=5 hp=161/161 gold=1002 exp=5612 secs=35 by="" n0=0 n1=0 n2=66 n3=0 n4=208 
+lev=20 comb Paladin seed=12   RESULT end=limit turn=300009 clevel=20 maxdepth=10 depth=1 hp=209/209 gold=8 exp=5031 secs=30 by="" n0=585 n1=1 n2=31 n3=0 n4=258 
+lev=20 base Ranger seed=12   RESULT end=limit turn=300005 clevel=20 maxdepth=6 depth=5 hp=179/179 gold=1740 exp=5001 secs=20 by="" n0=2 n1=9 n2=11 n3=0 n4=98 
+lev=20 comb Ranger seed=12   RESULT end=limit turn=301282 clevel=20 maxdepth=5 depth=2 hp=179/179 gold=190 exp=4938 secs=21 by="" n0=1 n1=0 n2=5 n3=0 n4=109 
+lev=20 base Rogue seed=12   RESULT end=limit turn=300003 clevel=20 maxdepth=6 depth=5 hp=169/169 gold=1422 exp=5071 secs=30 by="" n0=10 n1=41 n2=32 n3=0 n4=184 
+lev=20 comb Rogue seed=12   RESULT end=limit turn=300000 clevel=20 maxdepth=10 depth=7 hp=169/169 gold=943 exp=5369 secs=33 by="" n0=12 n1=89 n2=23 n3=0 n4=163 
+lev=20 base Blackguard seed=12   RESULT end=limit turn=300005 clevel=20 maxdepth=10 depth=2 hp=219/219 gold=1602 exp=5039 secs=46 by="" n0=24 n1=0 n2=51 n3=0 n4=23 
+lev=20 comb Blackguard seed=12   RESULT end=limit turn=300001 clevel=21 maxdepth=11 depth=1 hp=232/232 gold=1147 exp=5540 secs=58 by="" n0=24 n1=602 n2=25 n3=0 n4=13 
+lev=20 base Warrior seed=13   RESULT end=limit turn=300003 clevel=20 maxdepth=10 depth=3 hp=240/240 gold=1640 exp=5193 secs=60 by="" n0=42 n1=7 n2=49 n3=0 n4=0 
+lev=20 comb Warrior seed=13   RESULT end=limit turn=300004 clevel=21 maxdepth=8 depth=8 hp=260/260 gold=1847 exp=6005 secs=58 by="" n0=28 n1=754 n2=38 n3=0 n4=0 
+lev=20 comb Mage seed=13   RESULT end=limit turn=300002 clevel=21 maxdepth=5 depth=4 hp=129/129 gold=450 exp=5772 secs=15 by="" n0=185 n1=0 n2=17 n3=0 n4=135 
+lev=20 base Mage seed=13   RESULT end=limit turn=300001 clevel=22 maxdepth=16 depth=5 hp=132/132 gold=230 exp=6967 secs=30 by="" n0=811 n1=0 n2=113 n3=0 n4=217 
+lev=20 base Priest seed=13   RESULT end=limit turn=300110 clevel=20 maxdepth=5 depth=0 hp=158/158 gold=24 exp=4915 secs=18 by="" n0=612 n1=126 n2=117 n3=0 n4=132 
+lev=20 comb Druid seed=13   RESULT end=limit turn=300289 clevel=21 maxdepth=10 depth=2 hp=165/165 gold=226 exp=6082 secs=28 by="" n0=3 n1=0 n2=96 n3=0 n4=263 
+lev=20 base Druid seed=13   RESULT end=limit turn=300002 clevel=20 maxdepth=6 depth=5 hp=153/153 gold=1835 exp=5254 secs=34 by="" n0=31 n1=0 n2=115 n3=0 n4=261 
+lev=20 comb Priest seed=13   RESULT end=limit turn=300006 clevel=20 maxdepth=9 depth=2 hp=158/158 gold=1879 exp=4968 secs=20 by="" n0=329 n1=144 n2=37 n3=0 n4=146 
+lev=20 base Paladin seed=13   RESULT end=limit turn=300004 clevel=20 maxdepth=7 depth=1 hp=198/198 gold=225 exp=4725 secs=22 by="" n0=587 n1=74 n2=12 n3=0 n4=208 
+lev=20 comb Paladin seed=13   RESULT end=limit turn=300238 clevel=20 maxdepth=8 depth=7 hp=198/198 gold=73 exp=4809 secs=24 by="" n0=478 n1=0 n2=3 n3=0 n4=181 
+lev=20 base Necromancer seed=13   RESULT end=died turn=299202 clevel=21 maxdepth=7 depth=5 hp=-1/155 gold=532 exp=5488 secs=32 by="a stegocentipede" n0=0 n1=0 n2=66 n3=0 n4=153 
+lev=20 comb Necromancer seed=13   RESULT end=limit turn=300001 clevel=22 maxdepth=17 depth=0 hp=159/159 gold=3560 exp=7508 secs=36 by="" n0=0 n1=0 n2=34 n3=0 n4=180 
+lev=20 base Ranger seed=13   RESULT end=limit turn=300958 clevel=20 maxdepth=7 depth=6 hp=170/170 gold=794 exp=5119 secs=22 by="" n0=0 n1=5 n2=9 n3=0 n4=96 
+lev=20 base Rogue seed=13   RESULT end=limit turn=300472 clevel=20 maxdepth=7 depth=2 hp=157/157 gold=988 exp=5086 secs=33 by="" n0=4 n1=15 n2=34 n3=0 n4=199 
+lev=20 comb Ranger seed=13   RESULT end=limit turn=300007 clevel=20 maxdepth=6 depth=0 hp=170/170 gold=673 exp=5021 secs=21 by="" n0=3 n1=0 n2=2 n3=0 n4=100 
+lev=20 comb Rogue seed=13   RESULT end=limit turn=300009 clevel=20 maxdepth=6 depth=5 hp=157/157 gold=1537 exp=5095 secs=39 by="" n0=11 n1=305 n2=44 n3=0 n4=148 
+lev=20 base Blackguard seed=13   RESULT end=walltime turn=274296 clevel=21 maxdepth=17 depth=1 hp=223/223 gold=34 exp=5716 secs=60 by="" n0=27 n1=0 n2=100 n3=0 n4=6 
+lev=20 comb Blackguard seed=13   RESULT end=limit turn=300002 clevel=20 maxdepth=6 depth=4 hp=205/205 gold=76 exp=5105 secs=57 by="" n0=28 n1=558 n2=26 n3=0 n4=33 
+lev=20 base Warrior seed=14   RESULT end=walltime turn=290069 clevel=20 maxdepth=7 depth=4 hp=299/299 gold=456 exp=5187 secs=60 by="" n0=23 n1=13 n2=58 n3=0 n4=0 
+lev=20 base Mage seed=14   RESULT end=limit turn=300230 clevel=21 maxdepth=3 depth=2 hp=160/160 gold=800 exp=5643 secs=11 by="" n0=313 n1=0 n2=20 n3=0 n4=170 
+lev=20 comb Warrior seed=14   RESULT end=walltime turn=273164 clevel=21 maxdepth=10 depth=8 hp=328/328 gold=7532 exp=5878 secs=60 by="" n0=9 n1=658 n2=75 n3=0 n4=0 
+lev=20 comb Druid seed=14   RESULT end=died turn=90412 clevel=20 maxdepth=5 depth=5 hp=-1/190 gold=3871 exp=5107 secs=8 by="a homunculus" n0=0 n1=47 n2=24 n3=0 n4=84 
+lev=20 comb Mage seed=14   RESULT end=limit turn=300000 clevel=21 maxdepth=3 depth=3 hp=160/160 gold=0 exp=5726 secs=19 by="" n0=229 n1=0 n2=15 n3=0 n4=328 
+lev=20 base Priest seed=14   RESULT end=limit turn=300000 clevel=20 maxdepth=9 depth=9 hp=195/195 gold=2200 exp=5218 secs=19 by="" n0=316 n1=143 n2=57 n3=0 n4=154 
+lev=20 base Necromancer seed=14   RESULT end=died turn=134290 clevel=20 maxdepth=6 depth=0 hp=-60/180 gold=1013 exp=5395 secs=13 by="burning to a cinder in lava" n0=0 n1=0 n2=27 n3=0 n4=86 
+lev=20 base Druid seed=14   RESULT end=limit turn=300001 clevel=20 maxdepth=7 depth=0 hp=190/190 gold=7357 exp=5280 secs=32 by="" n0=5 n1=93 n2=151 n3=0 n4=279 
+lev=20 comb Priest seed=14   RESULT end=limit turn=300007 clevel=20 maxdepth=6 depth=1 hp=195/195 gold=2287 exp=5098 secs=19 by="" n0=219 n1=159 n2=61 n3=0 n4=206 
+lev=20 base Paladin seed=14   RESULT end=limit turn=300004 clevel=20 maxdepth=5 depth=3 hp=246/246 gold=295 exp=4653 secs=24 by="" n0=509 n1=0 n2=10 n3=0 n4=230 
+lev=20 comb Necromancer seed=14   RESULT end=limit turn=300079 clevel=21 maxdepth=9 depth=3 hp=191/191 gold=125 exp=6111 secs=34 by="" n0=0 n1=0 n2=57 n3=0 n4=190 
+lev=20 base Rogue seed=14   RESULT end=limit turn=300005 clevel=20 maxdepth=7 depth=2 hp=201/201 gold=167 exp=5022 secs=29 by="" n0=8 n1=92 n2=21 n3=0 n4=179 
+lev=20 comb Paladin seed=14   RESULT end=limit turn=300006 clevel=20 maxdepth=6 depth=4 hp=246/246 gold=1325 exp=4951 secs=36 by="" n0=430 n1=350 n2=21 n3=0 n4=225 
+lev=20 comb Rogue seed=14   RESULT end=died turn=188652 clevel=20 maxdepth=15 depth=13 hp=-1/201 gold=2159 exp=4940 secs=21 by="a blacklock mage" n0=0 n1=0 n2=2 n3=0 n4=134 
+lev=20 base Ranger seed=14   RESULT end=limit turn=300001 clevel=20 maxdepth=7 depth=1 hp=214/214 gold=45 exp=5094 secs=22 by="" n0=15 n1=0 n2=17 n3=0 n4=127 
+lev=20 comb Ranger seed=14   RESULT end=limit turn=300002 clevel=20 maxdepth=6 depth=2 hp=214/214 gold=300 exp=4877 secs=24 by="" n0=0 n1=0 n2=5 n3=0 n4=124 
+lev=20 base Blackguard seed=14   RESULT end=limit turn=300002 clevel=21 maxdepth=7 depth=6 hp=275/275 gold=278 exp=5745 secs=57 by="" n0=8 n1=405 n2=74 n3=0 n4=13 
+lev=20 comb Blackguard seed=14   RESULT end=limit turn=300001 clevel=20 maxdepth=7 depth=4 hp=259/259 gold=993 exp=5291 secs=60 by="" n0=397 n1=133 n2=53 n3=0 n4=11 
+lev=20 base Mage seed=15   RESULT end=limit turn=300893 clevel=21 maxdepth=2 depth=2 hp=115/115 gold=1703 exp=5716 secs=10 by="" n0=401 n1=0 n2=33 n3=0 n4=272 
+lev=20 base Warrior seed=15   RESULT end=limit turn=300007 clevel=20 maxdepth=10 depth=4 hp=221/221 gold=633 exp=5298 secs=57 by="" n0=22 n1=580 n2=84 n3=0 n4=0 
+lev=20 comb Warrior seed=15   RESULT end=limit turn=300007 clevel=20 maxdepth=7 depth=2 hp=221/221 gold=1049 exp=5368 secs=56 by="" n0=25 n1=0 n2=28 n3=0 n4=0 
+lev=20 comb Mage seed=15   RESULT end=limit turn=301535 clevel=21 maxdepth=3 depth=2 hp=115/115 gold=210 exp=5657 secs=9 by="" n0=148 n1=0 n2=18 n3=0 n4=256 
+lev=20 base Priest seed=15   RESULT end=limit turn=300088 clevel=20 maxdepth=5 depth=2 hp=142/142 gold=205 exp=5010 secs=19 by="" n0=573 n1=128 n2=70 n3=0 n4=125 
+lev=20 comb Priest seed=15   RESULT end=limit turn=300015 clevel=20 maxdepth=5 depth=4 hp=142/142 gold=372 exp=5070 secs=22 by="" n0=253 n1=140 n2=74 n3=0 n4=120 
+lev=20 base Druid seed=15   RESULT end=limit turn=300000 clevel=21 maxdepth=11 depth=3 hp=143/143 gold=391 exp=5477 secs=40 by="" n0=7 n1=0 n2=151 n3=0 n4=264 
+lev=20 comb Druid seed=15   RESULT end=limit turn=300001 clevel=21 maxdepth=16 depth=5 hp=143/143 gold=545 exp=5756 secs=38 by="" n0=12 n1=0 n2=91 n3=0 n4=251 
+lev=20 base Paladin seed=15   RESULT end=died turn=218701 clevel=20 maxdepth=10 depth=10 hp=-1/179 gold=2 exp=4743 secs=28 by="a baby white dragon" n0=333 n1=0 n2=19 n3=0 n4=115 
+lev=20 base Necromancer seed=15   RESULT end=limit turn=300004 clevel=21 maxdepth=14 depth=4 hp=133/133 gold=1584 exp=5849 secs=55 by="" n0=0 n1=0 n2=57 n3=0 n4=168 
+lev=20 comb Paladin seed=15   RESULT end=limit turn=300098 clevel=20 maxdepth=12 depth=5 hp=179/179 gold=626 exp=5153 secs=45 by="" n0=330 n1=79 n2=3 n3=0 n4=136 
+lev=20 comb Necromancer seed=15   RESULT end=limit turn=300000 clevel=21 maxdepth=12 depth=4 hp=133/133 gold=584 exp=5898 secs=59 by="" n0=0 n1=0 n2=48 n3=0 n4=163 
+lev=20 base Rogue seed=15   RESULT end=limit turn=300001 clevel=20 maxdepth=7 depth=0 hp=142/142 gold=1130 exp=5163 secs=31 by="" n0=9 n1=502 n2=58 n3=0 n4=154 
+lev=20 comb Rogue seed=15   RESULT end=limit turn=300008 clevel=20 maxdepth=5 depth=1 hp=142/142 gold=158 exp=4907 secs=26 by="" n0=8 n1=450 n2=15 n3=0 n4=192 
+lev=20 base Ranger seed=15   RESULT end=limit turn=300283 clevel=20 maxdepth=6 depth=6 hp=151/151 gold=1785 exp=4928 secs=20 by="" n0=7 n1=7 n2=24 n3=0 n4=108 
+lev=20 comb Ranger seed=15   RESULT end=limit turn=300003 clevel=20 maxdepth=5 depth=5 hp=151/151 gold=140 exp=4914 secs=21 by="" n0=1 n1=0 n2=1 n3=0 n4=106 
+lev=20 base Blackguard seed=15   RESULT end=limit turn=300002 clevel=20 maxdepth=5 depth=4 hp=184/184 gold=737 exp=5229 secs=52 by="" n0=25 n1=510 n2=98 n3=0 n4=4 
+lev=20 comb Blackguard seed=15   RESULT end=limit turn=300046 clevel=20 maxdepth=11 depth=2 hp=184/184 gold=41 exp=5306 secs=50 by="" n0=35 n1=10 n2=44 n3=0 n4=6 
+lev=20 base Warrior seed=16   RESULT end=limit turn=300002 clevel=20 maxdepth=5 depth=5 hp=233/233 gold=1262 exp=5303 secs=51 by="" n0=28 n1=33 n2=43 n3=0 n4=0 
+lev=20 comb Warrior seed=16   RESULT end=limit turn=300010 clevel=22 maxdepth=10 depth=8 hp=247/247 gold=4176 exp=7216 secs=52 by="" n0=38 n1=63 n2=47 n3=0 n4=0 
+lev=20 base Mage seed=16   RESULT end=limit turn=300001 clevel=21 maxdepth=3 depth=1 hp=120/120 gold=1416 exp=5645 secs=12 by="" n0=378 n1=0 n2=33 n3=0 n4=347 
+lev=20 comb Mage seed=16   RESULT end=limit turn=301336 clevel=21 maxdepth=6 depth=6 hp=120/120 gold=1342 exp=5799 secs=12 by="" n0=156 n1=0 n2=14 n3=0 n4=282 
+lev=20 base Priest seed=16   RESULT end=died turn=151387 clevel=20 maxdepth=5 depth=0 hp=-1/155 gold=85 exp=4954 secs=8 by="burning to a cinder in lava" n0=246 n1=48 n2=33 n3=0 n4=52 
+lev=20 comb Priest seed=16   RESULT end=limit turn=300291 clevel=20 maxdepth=15 depth=0 hp=155/155 gold=6 exp=5013 secs=16 by="" n0=266 n1=105 n2=77 n3=0 n4=158 
+lev=20 base Druid seed=16   RESULT end=limit turn=300001 clevel=20 maxdepth=12 depth=0 hp=150/150 gold=37 exp=5371 secs=28 by="" n0=17 n1=0 n2=166 n3=0 n4=259 
+lev=20 comb Druid seed=16   RESULT end=limit turn=300003 clevel=20 maxdepth=7 depth=2 hp=150/150 gold=1142 exp=5304 secs=29 by="" n0=7 n1=0 n2=101 n3=0 n4=262 
+lev=20 base Necromancer seed=16   RESULT end=limit turn=300002 clevel=21 maxdepth=12 depth=12 hp=141/141 gold=42 exp=5721 secs=32 by="" n0=0 n1=0 n2=115 n3=0 n4=177 
+lev=20 base Paladin seed=16   RESULT end=limit turn=300380 clevel=20 maxdepth=12 depth=2 hp=197/197 gold=231 exp=4730 secs=23 by="" n0=459 n1=0 n2=27 n3=0 n4=143 
+lev=20 comb Paladin seed=16   RESULT end=limit turn=300008 clevel=20 maxdepth=6 depth=6 hp=197/197 gold=2270 exp=4735 secs=21 by="" n0=456 n1=2 n2=20 n3=0 n4=170 
+lev=20 comb Necromancer seed=16   RESULT end=limit turn=300006 clevel=21 maxdepth=6 depth=3 hp=141/141 gold=260 exp=5692 secs=34 by="" n0=0 n1=0 n2=64 n3=0 n4=193 
+lev=20 base Ranger seed=16   RESULT end=limit turn=300008 clevel=20 maxdepth=10 depth=0 hp=166/166 gold=28 exp=5266 secs=17 by="" n0=0 n1=59 n2=37 n3=0 n4=119 
+lev=20 base Rogue seed=16   RESULT end=limit turn=300006 clevel=20 maxdepth=7 depth=6 hp=155/155 gold=311 exp=4902 secs=24 by="" n0=9 n1=3 n2=82 n3=0 n4=160 
+lev=20 comb Ranger seed=16   RESULT end=limit turn=300005 clevel=20 maxdepth=9 depth=9 hp=170/170 gold=286 exp=5107 secs=20 by="" n0=1 n1=103 n2=16 n3=0 n4=94 
+lev=20 comb Rogue seed=16   RESULT end=limit turn=300416 clevel=20 maxdepth=11 depth=1 hp=155/155 gold=1 exp=4915 secs=31 by="" n0=7 n1=0 n2=28 n3=0 n4=168 
+lev=1 base Warrior seed=11   RESULT end=died turn=50260 clevel=7 maxdepth=4 depth=4 hp=-2/72 gold=661 exp=177 secs=9 by="a gallant" n0=0 n1=0 n2=6 n3=0 n4=0 
+lev=1 base Mage seed=11   RESULT end=died turn=19699 clevel=2 maxdepth=1 depth=0 hp=-1/12 gold=2 exp=20 secs=3 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=6 
+lev=1 comb Mage seed=11   RESULT end=died turn=67199 clevel=4 maxdepth=1 depth=0 hp=-40/15 gold=146 exp=61 secs=5 by="burning to a cinder in lava" n0=0 n1=0 n2=9 n3=0 n4=18 
+lev=1 base Druid seed=11   RESULT end=died turn=6160 clevel=2 maxdepth=1 depth=1 hp=-1/16 gold=6 exp=10 secs=0 by="a wild dog" n0=0 n1=0 n2=3 n3=0 n4=0 
+lev=1 comb Druid seed=11   RESULT end=died turn=21165 clevel=2 maxdepth=2 depth=1 hp=-1/16 gold=106 exp=15 secs=4 by="a wild dog" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Priest seed=11   RESULT end=died turn=1571 clevel=1 maxdepth=1 depth=0 hp=-1/13 gold=94 exp=2 secs=1 by="a red-hatted elf" n0=2 n1=0 n2=0 n3=0 n4=0 
+lev=20 base Blackguard seed=16   RESULT end=died turn=221918 clevel=20 maxdepth=16 depth=16 hp=-2/202 gold=0 exp=4969 secs=34 by="a dark hound" n0=16 n1=1 n2=36 n3=0 n4=22 
+lev=1 base Necromancer seed=11   RESULT end=died turn=8691 clevel=2 maxdepth=1 depth=1 hp=-3/15 gold=4 exp=12 secs=2 by="a small kobold" n0=0 n1=0 n2=0 n3=0 n4=1 
+lev=1 comb Necromancer seed=11   RESULT end=died turn=1826 clevel=1 maxdepth=1 depth=1 hp=-1/12 gold=4 exp=0 secs=0 by="a grey mushroom patch" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=20 comb Blackguard seed=16   RESULT end=died turn=247799 clevel=20 maxdepth=10 depth=10 hp=-5/202 gold=39 exp=4974 secs=35 by="a cave orc" n0=16 n1=0 n2=6 n3=0 n4=5 
+lev=1 comb Warrior seed=11   RESULT end=died turn=101153 clevel=9 maxdepth=5 depth=2 hp=-1/84 gold=2074 exp=288 secs=26 by="a soldier" n0=4 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Paladin seed=11   RESULT end=died turn=17885 clevel=2 maxdepth=1 depth=1 hp=-2/21 gold=7 exp=14 secs=2 by="a giant yellow centipede" n0=0 n1=0 n2=0 n3=0 n4=21 
+lev=1 comb Priest seed=11   RESULT end=limit turn=300108 clevel=6 maxdepth=2 depth=1 hp=36/36 gold=340 exp=131 secs=15 by="" n0=300 n1=0 n2=4 n3=0 n4=146 
+lev=1 base Ranger seed=11   RESULT end=died turn=16272 clevel=2 maxdepth=1 depth=0 hp=-1/18 gold=212 exp=22 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Rogue seed=11   RESULT end=died turn=55399 clevel=4 maxdepth=2 depth=0 hp=-1/19 gold=117 exp=48 secs=13 by="a red-hatted elf" n0=0 n1=0 n2=6 n3=0 n4=0 
+lev=1 base Blackguard seed=11   RESULT end=died turn=544 clevel=1 maxdepth=1 depth=0 hp=-1/18 gold=97 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Rogue seed=11   RESULT end=died turn=30161 clevel=3 maxdepth=2 depth=0 hp=-1/18 gold=47 exp=27 secs=13 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Blackguard seed=11   RESULT end=died turn=544 clevel=1 maxdepth=1 depth=0 hp=-1/18 gold=97 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Ranger seed=11   RESULT end=died turn=11930 clevel=2 maxdepth=1 depth=0 hp=-1/18 gold=7 exp=24 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Mage seed=12   RESULT end=died turn=318 clevel=1 maxdepth=0 depth=0 hp=-1/10 gold=337 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Mage seed=12   RESULT end=died turn=318 clevel=1 maxdepth=0 depth=0 hp=-1/10 gold=337 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Druid seed=12   RESULT end=died turn=328 clevel=1 maxdepth=0 depth=0 hp=-1/12 gold=391 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Druid seed=12   RESULT end=died turn=328 clevel=1 maxdepth=0 depth=0 hp=-1/12 gold=391 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Warrior seed=12   RESULT end=died turn=13143 clevel=1 maxdepth=1 depth=0 hp=-144/20 gold=0 exp=4 secs=1 by="burning to a cinder in lava" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Priest seed=12   RESULT end=died turn=6440 clevel=1 maxdepth=1 depth=0 hp=-1/13 gold=188 exp=2 secs=1 by="a red-hatted elf" n0=4 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Necromancer seed=12   RESULT end=died turn=8053 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=70 exp=6 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=3 n3=0 n4=0 
+lev=1 comb Necromancer seed=12   RESULT end=died turn=1099 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=345 exp=0 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Priest seed=12   RESULT end=died turn=26688 clevel=2 maxdepth=1 depth=0 hp=-1/20 gold=4 exp=14 secs=2 by="a red-hatted elf" n0=45 n1=0 n2=0 n3=0 n4=8 
+lev=1 base Paladin seed=11   RESULT end=limit turn=300123 clevel=5 maxdepth=2 depth=1 hp=28/28 gold=9 exp=86 secs=26 by="" n0=117 n1=0 n2=6 n3=0 n4=283 
+lev=1 base Paladin seed=12   RESULT end=limit turn=300101 clevel=6 maxdepth=7 depth=7 hp=70/70 gold=958 exp=130 secs=19 by="" n0=218 n1=0 n2=13 n3=0 n4=362 
+lev=1 comb Rogue seed=12   RESULT end=died turn=11534 clevel=2 maxdepth=1 depth=0 hp=-1/21 gold=53 exp=16 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Rogue seed=12   RESULT end=died turn=67161 clevel=3 maxdepth=1 depth=0 hp=-32/29 gold=2 exp=39 secs=13 by="burning to a cinder in lava" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Paladin seed=12   RESULT end=limit turn=300256 clevel=9 maxdepth=5 depth=1 hp=91/91 gold=1554 exp=371 secs=24 by="" n0=125 n1=6 n2=2 n3=0 n4=172 
+lev=1 base Blackguard seed=12   RESULT end=died turn=1740 clevel=1 maxdepth=1 depth=0 hp=-1/18 gold=151 exp=5 secs=1 by="a fatal wound" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Ranger seed=12   RESULT end=died turn=68062 clevel=7 maxdepth=8 depth=7 hp=-4/74 gold=737 exp=174 secs=14 by="a tiger" n0=2 n1=0 n2=3 n3=0 n4=0 
+lev=1 comb Blackguard seed=12   RESULT end=limit turn=300000 clevel=11 maxdepth=4 depth=3 hp=117/117 gold=2465 exp=501 secs=31 by="" n0=0 n1=6 n2=0 n3=0 n4=25 
+lev=1 base Warrior seed=12   RESULT end=limit turn=300007 clevel=15 maxdepth=4 depth=2 hp=177/177 gold=2417 exp=1475 secs=59 by="" n0=27 n1=15 n2=46 n3=0 n4=0 
+lev=1 base Mage seed=13   RESULT end=died turn=66511 clevel=4 maxdepth=2 depth=0 hp=-1/29 gold=148 exp=55 secs=6 by="a red-hatted elf" n0=0 n1=0 n2=3 n3=0 n4=19 
+lev=1 comb Mage seed=13   RESULT end=died turn=9489 clevel=1 maxdepth=1 depth=0 hp=-1/10 gold=22 exp=8 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Druid seed=13   RESULT end=died turn=5732 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=10 exp=2 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Ranger seed=12   RESULT end=limit turn=300004 clevel=9 maxdepth=14 depth=2 hp=77/77 gold=0 exp=285 secs=47 by="" n0=13 n1=0 n2=30 n3=0 n4=49 
+lev=1 comb Druid seed=13   RESULT end=died turn=36298 clevel=2 maxdepth=1 depth=0 hp=-1/22 gold=72 exp=21 secs=11 by="a red-hatted elf" n0=2 n1=0 n2=3 n3=0 n4=1 
+lev=1 comb Priest seed=13   RESULT end=died turn=22377 clevel=2 maxdepth=1 depth=0 hp=-1/23 gold=4 exp=15 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=3 
+lev=1 base Priest seed=13   RESULT end=died turn=172141 clevel=5 maxdepth=2 depth=0 hp=-1/43 gold=318 exp=81 secs=9 by="a red-hatted elf" n0=222 n1=0 n2=3 n3=0 n4=73 
+lev=1 comb Necromancer seed=13   RESULT end=died turn=1250 clevel=1 maxdepth=1 depth=1 hp=-3/12 gold=357 exp=2 secs=0 by="a grey mold" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Necromancer seed=13   RESULT end=died turn=8824 clevel=1 maxdepth=1 depth=1 hp=-3/12 gold=0 exp=9 secs=1 by="a salamander" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Paladin seed=13   RESULT end=died turn=2262 clevel=1 maxdepth=1 depth=0 hp=-1/17 gold=1 exp=6 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Rogue seed=13   RESULT end=died turn=11183 clevel=2 maxdepth=1 depth=0 hp=-62/25 gold=165 exp=13 secs=3 by="burning to a cinder in lava" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Warrior seed=13   RESULT end=walltime turn=267946 clevel=11 maxdepth=5 depth=5 hp=131/131 gold=935 exp=618 secs=60 by="" n0=22 n1=0 n2=21 n3=0 n4=0 
+lev=1 base Paladin seed=13   RESULT end=limit turn=300238 clevel=6 maxdepth=2 depth=1 hp=61/61 gold=1914 exp=137 secs=22 by="" n0=210 n1=0 n2=12 n3=0 n4=271 
+lev=1 comb Warrior seed=13   RESULT end=walltime turn=232920 clevel=12 maxdepth=9 depth=1 hp=135/135 gold=2394 exp=798 secs=60 by="" n0=12 n1=16 n2=7 n3=0 n4=0 
+lev=1 base Ranger seed=13   RESULT end=died turn=100351 clevel=6 maxdepth=3 depth=3 hp=-6/53 gold=1177 exp=113 secs=24 by="Bullroarer the Hobbit" n0=0 n1=13 n2=6 n3=0 n4=0 
+lev=1 comb Blackguard seed=13   RESULT end=died turn=16322 clevel=1 maxdepth=1 depth=0 hp=-1/18 gold=20 exp=9 secs=4 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Ranger seed=13   RESULT end=died turn=101497 clevel=6 maxdepth=2 depth=0 hp=-1/53 gold=429 exp=103 secs=30 by="a red-hatted elf" n0=6 n1=0 n2=0 n3=0 n4=2 
+lev=1 comb Rogue seed=13   RESULT end=walltime turn=270808 clevel=10 maxdepth=4 depth=0 hp=78/78 gold=0 exp=383 secs=60 by="" n0=22 n1=0 n2=0 n3=0 n4=41 
+lev=1 base Mage seed=14   RESULT end=died turn=391 clevel=1 maxdepth=1 depth=0 hp=-1/10 gold=331 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Mage seed=14   RESULT end=died turn=391 clevel=1 maxdepth=1 depth=0 hp=-1/10 gold=331 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Druid seed=14   RESULT end=died turn=2324 clevel=1 maxdepth=1 depth=1 hp=-1/12 gold=5 exp=0 secs=1 by="a metallic red centipede" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Blackguard seed=13   RESULT end=limit turn=300008 clevel=11 maxdepth=9 depth=2 hp=111/111 gold=1 exp=577 secs=47 by="" n0=1 n1=6 n2=43 n3=0 n4=63 
+lev=1 base Priest seed=14   RESULT end=died turn=768 clevel=1 maxdepth=1 depth=0 hp=-1/13 gold=91 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Priest seed=14   RESULT end=died turn=768 clevel=1 maxdepth=1 depth=0 hp=-1/13 gold=91 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Necromancer seed=14   RESULT end=died turn=757 clevel=1 maxdepth=1 depth=0 hp=-126/12 gold=345 exp=2 secs=1 by="burning to a cinder in lava" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Necromancer seed=14   RESULT end=died turn=678 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=345 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Warrior seed=14   RESULT end=walltime turn=224098 clevel=12 maxdepth=7 depth=2 hp=200/200 gold=417 exp=753 secs=60 by="" n0=2 n1=8 n2=76 n3=0 n4=0 
+lev=1 comb Druid seed=14   RESULT end=limit turn=300220 clevel=12 maxdepth=7 depth=1 hp=128/128 gold=4718 exp=665 secs=43 by="" n0=7 n1=0 n2=25 n3=0 n4=155 
+lev=1 comb Paladin seed=14   RESULT end=died turn=16179 clevel=2 maxdepth=2 depth=2 hp=-1/32 gold=88 exp=15 secs=2 by="a cutpurse" n0=0 n1=0 n2=0 n3=0 n4=11 
+lev=1 base Rogue seed=14   RESULT end=died turn=10410 clevel=3 maxdepth=1 depth=1 hp=-1/32 gold=7 exp=25 secs=3 by="poison" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Warrior seed=14   RESULT end=walltime turn=229513 clevel=12 maxdepth=5 depth=0 hp=200/200 gold=284 exp=667 secs=60 by="" n0=20 n1=177 n2=10 n3=0 n4=0 
+lev=1 base Paladin seed=14   RESULT end=limit turn=300096 clevel=6 maxdepth=2 depth=2 hp=85/85 gold=15 exp=113 secs=26 by="" n0=179 n1=0 n2=18 n3=0 n4=350 
+lev=1 base Ranger seed=14   RESULT end=died turn=16174 clevel=2 maxdepth=1 depth=0 hp=-1/28 gold=109 exp=11 secs=3 by="a scruffy little dog" n0=0 n1=0 n2=3 n3=0 n4=0 
+lev=1 comb Ranger seed=14   RESULT end=died turn=68597 clevel=5 maxdepth=2 depth=0 hp=-56/61 gold=86 exp=92 secs=21 by="burning to a cinder in lava" n0=1 n1=0 n2=4 n3=0 n4=0 
+lev=1 base Blackguard seed=14   RESULT end=limit turn=300005 clevel=10 maxdepth=4 depth=3 hp=139/139 gold=1387 exp=406 secs=34 by="" n0=16 n1=0 n2=14 n3=0 n4=36 
+lev=1 comb Rogue seed=14   RESULT end=walltime turn=299781 clevel=12 maxdepth=10 depth=10 hp=136/136 gold=2038 exp=829 secs=60 by="" n0=1 n1=304 n2=21 n3=0 n4=42 
+lev=1 base Mage seed=15   RESULT end=died turn=2187 clevel=2 maxdepth=1 depth=1 hp=-1/19 gold=4 exp=11 secs=0 by="a giant white mouse" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Mage seed=15   RESULT end=died turn=2187 clevel=2 maxdepth=1 depth=1 hp=-1/19 gold=4 exp=11 secs=1 by="a giant white mouse" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Druid seed=15   RESULT end=died turn=540 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=376 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Druid seed=15   RESULT end=died turn=540 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=376 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Blackguard seed=14   RESULT end=walltime turn=285777 clevel=11 maxdepth=10 depth=1 hp=157/157 gold=245 exp=574 secs=60 by="" n0=6 n1=0 n2=6 n3=0 n4=42 
+lev=1 comb Priest seed=15   RESULT end=died turn=87990 clevel=5 maxdepth=2 depth=0 hp=-1/52 gold=0 exp=72 secs=6 by="a scruffy little dog" n0=115 n1=15 n2=0 n3=0 n4=48 
+lev=1 base Necromancer seed=15   RESULT end=died turn=48694 clevel=2 maxdepth=2 depth=1 hp=-1/23 gold=4 exp=19 secs=4 by="a kobold" n0=0 n1=0 n2=3 n3=0 n4=2 
+lev=1 comb Necromancer seed=15   RESULT end=died turn=3448 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=114 exp=2 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Warrior seed=15   RESULT end=died turn=199548 clevel=8 maxdepth=5 depth=0 hp=-3/110 gold=164 exp=266 secs=40 by="burning to a cinder in lava" n0=21 n1=0 n2=72 n3=0 n4=0 
+lev=1 base Priest seed=15   RESULT end=limit turn=300231 clevel=5 maxdepth=2 depth=1 hp=52/52 gold=319 exp=98 secs=19 by="" n0=444 n1=0 n2=4 n3=0 n4=214 
+lev=1 base Warrior seed=15   RESULT end=walltime turn=285565 clevel=16 maxdepth=11 depth=2 hp=190/190 gold=0 exp=2015 secs=60 by="" n0=13 n1=27 n2=55 n3=0 n4=0 
+lev=1 base Paladin seed=15   RESULT end=limit turn=300717 clevel=8 maxdepth=7 depth=1 hp=90/90 gold=0 exp=278 secs=14 by="" n0=280 n1=0 n2=23 n3=0 n4=258 
+lev=1 base Ranger seed=15   RESULT end=died turn=10645 clevel=1 maxdepth=1 depth=0 hp=-1/15 gold=7 exp=7 secs=3 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Paladin seed=15   RESULT end=limit turn=300449 clevel=7 maxdepth=4 depth=3 hp=86/86 gold=1366 exp=186 secs=26 by="" n0=188 n1=0 n2=0 n3=0 n4=367 
+lev=1 base Rogue seed=15   RESULT end=died turn=189178 clevel=8 maxdepth=3 depth=0 hp=-14/72 gold=63 exp=222 secs=38 by="burning to a cinder in lava" n0=5 n1=0 n2=22 n3=0 n4=10 
+lev=1 base Blackguard seed=15   RESULT end=limit turn=326738 clevel=11 maxdepth=5 depth=2 hp=116/116 gold=6257 exp=644 secs=36 by="" n0=0 n1=13 n2=45 n3=0 n4=23 
+lev=1 comb Rogue seed=15   RESULT end=walltime turn=284290 clevel=9 maxdepth=3 depth=1 hp=76/76 gold=155 exp=342 secs=60 by="" n0=18 n1=490 n2=39 n3=0 n4=29 
+lev=1 comb Warrior seed=16   RESULT end=died turn=3925 clevel=1 maxdepth=1 depth=0 hp=-1/20 gold=152 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Mage seed=16   RESULT end=died turn=21999 clevel=3 maxdepth=1 depth=0 hp=-1/28 gold=89 exp=37 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=6 n3=0 n4=2 
+lev=1 comb Mage seed=16   RESULT end=died turn=4025 clevel=1 maxdepth=1 depth=1 hp=-4/10 gold=4 exp=7 secs=0 by="Grip, Farmer Maggot's Dog" n0=0 n1=0 n2=3 n3=0 n4=1 
+lev=1 base Druid seed=16   RESULT end=died turn=1179 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=391 exp=0 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Druid seed=16   RESULT end=died turn=1179 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=391 exp=0 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Priest seed=16   RESULT end=died turn=3797 clevel=1 maxdepth=1 depth=0 hp=-1/13 gold=43 exp=6 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Priest seed=16   RESULT end=died turn=15185 clevel=2 maxdepth=1 depth=0 hp=-1/24 gold=62 exp=14 secs=1 by="a red-hatted elf" n0=19 n1=0 n2=0 n3=0 n4=9 
+lev=1 base Necromancer seed=16   RESULT end=died turn=7986 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=14 exp=2 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Ranger seed=15   RESULT end=walltime turn=283166 clevel=14 maxdepth=14 depth=14 hp=110/110 gold=5338 exp=1189 secs=60 by="" n0=8 n1=38 n2=23 n3=0 n4=3 
+lev=1 base Paladin seed=16   RESULT end=died turn=5246 clevel=1 maxdepth=2 depth=1 hp=-5/17 gold=7 exp=4 secs=1 by="a soldier" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Paladin seed=16   RESULT end=died turn=4430 clevel=1 maxdepth=1 depth=0 hp=-1/17 gold=104 exp=4 secs=0 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Blackguard seed=15   RESULT end=limit turn=300002 clevel=9 maxdepth=3 depth=2 hp=97/97 gold=295 exp=321 secs=39 by="" n0=8 n1=0 n2=9 n3=0 n4=11 
+lev=1 base Rogue seed=16   RESULT end=died turn=36538 clevel=3 maxdepth=2 depth=0 hp=-1/39 gold=113 exp=42 secs=8 by="a red-hatted elf" n0=0 n1=0 n2=15 n3=0 n4=0 
+lev=1 comb Necromancer seed=16   RESULT end=died turn=80490 clevel=5 maxdepth=2 depth=0 hp=-1/48 gold=8 exp=90 secs=10 by="a scrawny cat" n0=0 n1=0 n2=0 n3=0 n4=22 
+lev=1 base Ranger seed=16   RESULT end=died turn=1885 clevel=1 maxdepth=1 depth=0 hp=-1/15 gold=83 exp=0 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Ranger seed=16   RESULT end=died turn=1885 clevel=1 maxdepth=1 depth=0 hp=-1/15 gold=83 exp=0 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 comb Blackguard seed=16   RESULT end=died turn=8621 clevel=1 maxdepth=1 depth=0 hp=-1/18 gold=136 exp=8 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 base Blackguard seed=16   RESULT end=died turn=7590 clevel=2 maxdepth=1 depth=1 hp=-1/32 gold=236 exp=13 secs=1 by="a kobold" n0=0 n1=0 n2=3 n3=0 n4=0 
+lev=1 base Warrior seed=16   RESULT end=died turn=242448 clevel=10 maxdepth=10 depth=10 hp=-2/105 gold=2695 exp=467 secs=35 by="a kobold archer" n0=5 n1=0 n2=18 n3=0 n4=0 
+lev=1 comb Rogue seed=16   RESULT end=limit turn=300005 clevel=11 maxdepth=4 depth=3 hp=72/72 gold=4045 exp=520 secs=52 by="" n0=15 n1=20 n2=23 n3=0 n4=59 

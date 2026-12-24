@@ -1,0 +1,27 @@
+lev=1 asan Mage seed=21   RESULT end=died turn=1113 clevel=1 maxdepth=1 depth=0 hp=-1/10 gold=337 exp=4 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=20 asan Mage seed=220   RESULT end=died turn=3740 clevel=20 maxdepth=0 depth=0 hp=-1/102 gold=3000 exp=4443 secs=3 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 asan Warrior seed=21   RESULT end=walltime turn=42240 clevel=3 maxdepth=1 depth=1 hp=36/36 gold=3 exp=36 secs=65 by="" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=30 asan Warrior seed=230   RESULT end=walltime turn=64518 clevel=30 maxdepth=6 depth=5 hp=287/287 gold=1555 exp=75139 secs=66 by="" n0=0 n1=0 n2=10 n3=0 n4=0 
+lev=20 asan Warrior seed=220   RESULT end=walltime turn=64199 clevel=20 maxdepth=7 depth=1 hp=201/201 gold=1 exp=4505 secs=66 by="" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 asan Druid seed=21   RESULT end=died turn=3035 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=122 exp=3 secs=2 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=30 asan Mage seed=230   RESULT end=walltime turn=114762 clevel=30 maxdepth=6 depth=5 hp=141/141 gold=1593 exp=76930 secs=65 by="" n0=206 n1=40 n2=29 n3=0 n4=135 
+lev=1 asan Priest seed=21   RESULT end=died turn=16418 clevel=1 maxdepth=1 depth=1 hp=-1/13 gold=4 exp=4 secs=9 by="Fang, Farmer Maggot's Dog" n0=27 n1=0 n2=0 n3=0 n4=2 
+lev=20 asan Druid seed=220   RESULT end=walltime turn=125370 clevel=20 maxdepth=4 depth=1 hp=128/128 gold=1957 exp=4941 secs=65 by="" n0=9 n1=0 n2=18 n3=0 n4=79 
+lev=30 asan Druid seed=230   RESULT end=walltime turn=108253 clevel=30 maxdepth=9 depth=9 hp=179/179 gold=4291 exp=75739 secs=65 by="" n0=10 n1=30 n2=33 n3=0 n4=93 
+lev=20 asan Priest seed=220   RESULT end=walltime turn=194075 clevel=20 maxdepth=6 depth=0 hp=133/133 gold=305 exp=5080 secs=65 by="" n0=215 n1=98 n2=13 n3=0 n4=93 
+lev=1 asan Necromancer seed=21   RESULT end=died turn=5772 clevel=1 maxdepth=1 depth=0 hp=-1/12 gold=116 exp=2 secs=5 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=1 asan Paladin seed=21   RESULT end=died turn=3599 clevel=1 maxdepth=1 depth=0 hp=-1/17 gold=307 exp=4 secs=4 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=30 asan Priest seed=230   RESULT end=walltime turn=126820 clevel=30 maxdepth=6 depth=6 hp=187/187 gold=1047 exp=75519 secs=65 by="" n0=226 n1=129 n2=46 n3=0 n4=119 
+lev=20 asan Necromancer seed=220   RESULT end=died turn=54440 clevel=20 maxdepth=2 depth=0 hp=-7/118 gold=840 exp=5197 secs=37 by="burning to a cinder in lava" n0=0 n1=0 n2=6 n3=0 n4=32 
+lev=1 asan Rogue seed=21   RESULT end=died turn=1010 clevel=1 maxdepth=1 depth=0 hp=-1/14 gold=207 exp=0 secs=1 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=30 asan Necromancer seed=230   RESULT end=walltime turn=103831 clevel=30 maxdepth=12 depth=12 hp=164/164 gold=1 exp=79420 secs=65 by="" n0=0 n1=0 n2=31 n3=0 n4=35 
+lev=20 asan Paladin seed=220   RESULT end=walltime turn=98381 clevel=20 maxdepth=6 depth=6 hp=165/165 gold=376 exp=4578 secs=66 by="" n0=157 n1=0 n2=7 n3=0 n4=47 
+lev=30 asan Paladin seed=230   RESULT end=walltime turn=83938 clevel=30 maxdepth=4 depth=2 hp=237/237 gold=30 exp=75176 secs=65 by="" n0=186 n1=10 n2=0 n3=0 n4=75 
+lev=20 asan Rogue seed=220   RESULT end=walltime turn=137918 clevel=20 maxdepth=6 depth=3 hp=130/130 gold=315 exp=4812 secs=65 by="" n0=0 n1=0 n2=14 n3=0 n4=84 
+lev=30 asan Rogue seed=230   RESULT end=walltime turn=183508 clevel=30 maxdepth=7 depth=0 hp=184/184 gold=1584 exp=75564 secs=65 by="" n0=0 n1=0 n2=0 n3=0 n4=196 
+lev=1 asan Ranger seed=21   RESULT end=walltime turn=39609 clevel=4 maxdepth=1 depth=1 hp=30/30 gold=8 exp=67 secs=65 by="" n0=0 n1=0 n2=0 n3=0 n4=0 
+lev=20 asan Ranger seed=220   RESULT end=walltime turn=172143 clevel=20 maxdepth=4 depth=4 hp=138/138 gold=135 exp=4806 secs=65 by="" n0=8 n1=0 n2=4 n3=0 n4=87 
+lev=1 asan Blackguard seed=21   RESULT end=died turn=7512 clevel=2 maxdepth=1 depth=0 hp=-1/24 gold=563 exp=10 secs=11 by="a red-hatted elf" n0=0 n1=0 n2=0 n3=0 n4=1 
+lev=30 asan Ranger seed=230   RESULT end=walltime turn=109007 clevel=30 maxdepth=6 depth=2 hp=195/195 gold=340 exp=75435 secs=66 by="" n0=0 n1=0 n2=2 n3=0 n4=42 
+lev=20 asan Blackguard seed=220   RESULT end=walltime turn=105017 clevel=20 maxdepth=5 depth=5 hp=166/169 gold=693 exp=4631 secs=65 by="" n0=2 n1=0 n2=0 n3=0 n4=1 
+lev=30 asan Blackguard seed=230   RESULT end=walltime turn=111230 clevel=30 maxdepth=6 depth=1 hp=236/236 gold=106 exp=75232 secs=65 by="" n0=1 n1=8 n2=0 n3=0 n4=8 
