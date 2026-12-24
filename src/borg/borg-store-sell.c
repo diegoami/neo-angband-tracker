@@ -829,6 +829,10 @@ static bool borg_good_sell(borg_item *item, int who)
             return false;
     }
 
+    /* The shops refuse some items that look valuable */
+    if (item->no_sale)
+        return false;
+
     /* make sure we are in the shop that buys this */
     if (!borg_store_buys(item, who))
         return false;
