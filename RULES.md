@@ -97,3 +97,21 @@
     (`evidence:reported-lead` or `evidence:source-checked`), after a duplicate
     search that includes in-review and closed issues. Do not leave a lead only
     in a comment, receipt, report or chat message.
+18. After every push of an upstream merge to master, check for items closed by a
+    commit (owner instruction, 2026-12-24). Upstream messages such as "Fixes
+    #424" mean upstream's own numbers, but GitHub applies them to our issues
+    and PRs. Replace the timestamp with one from just before the push:
+
+    ```sh
+    SINCE=2026-12-04T23:00:00Z
+    gh api "repos/diegoami/neo-angband-tracker/issues?state=closed&since=$SINCE&per_page=100" --paginate --jq '.[].number' |
+      while read -r n; do
+        gh api "repos/diegoami/neo-angband-tracker/issues/$n/events?per_page=100" --paginate \
+          --jq ".[] | select(.event == \"closed\" and .commit_id != null and .created_at >= \"$SINCE\") | \"$n \(.created_at) \(.commit_id)\""
+      done
+    ```
+
+    Read each listed commit. If it is an upstream commit about something else,
+    reopen the item with a short comment giving the reason. Leave it closed when
+    our own commit closed it on purpose, or when the item is resolved anyway.
+    Record the result in the merge receipt.
