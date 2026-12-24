@@ -589,8 +589,11 @@ bool borg_backup_swap(int p)
         /* Only a single item */
         borg_items[slot].iqty = 1;
 
-        /* Reduce the inventory quantity by one */
-        borg_items[i].iqty--;
+        /* The item it replaces takes its place in the pack */
+        if (borg_items[i].iqty == 1)
+            memcpy(&borg_items[i], &safe_items[slot], sizeof(borg_item));
+        else
+            borg_items[i].iqty--;
 
         /* Fix later */
         fix = true;
@@ -654,8 +657,11 @@ bool borg_backup_swap(int p)
         /* Only a single item */
         borg_items[slot].iqty = 1;
 
-        /* Reduce the inventory quantity by one */
-        borg_items[i].iqty--;
+        /* The item it replaces takes its place in the pack */
+        if (borg_items[i].iqty == 1)
+            memcpy(&borg_items[i], &safe_items[slot], sizeof(borg_item));
+        else
+            borg_items[i].iqty--;
 
         /* Fix later */
         fix = true;
