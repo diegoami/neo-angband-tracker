@@ -133,6 +133,8 @@ struct borg_item {
 
     int32_t value; /* Value (estimated) */
 
+    bool no_sale; /* The shops will not take it */
+
     bool cursed; /* Item is cursed */
     bool uncursable; /* Item can be uncursed */
     bool curses[BORG_CURSE_MAX];
