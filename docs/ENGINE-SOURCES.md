@@ -255,8 +255,9 @@ tag, consumer, package or lab state changed.
 | Neo engine (`neostryder/neo-angband`) | `71993e287` | unchanged | already merged into owned master |
 | Official C (`angband/angband`) | `57ec343de` | `df767401d73577d5164d635fe8203eb5c95d0470` (2026-12-22) | 47 ahead, 0 behind; 31 ahead of `c-borg-reference` (`87994255b`) |
 
-The new C pin is the base for new C fix branches. The `c-original`,
-`c-borg-reference` and `workbench/c-borg` branches were not moved by this record.
+The new C pin is the base for new C fix branches. `c-original` and
+`c-borg-reference` were then fast-forwarded to it on owner instruction (no force).
+`workbench/c-borg` was not moved: merging the new pin conflicts in `CONTRIBUTING.md`.
 
 Checks at the new C pin: Debug build with no compiler warnings and 986/986 unit
 tests. The `test` frontend scenarios were not run. The only workflow change since
