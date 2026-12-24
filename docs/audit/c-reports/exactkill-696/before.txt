@@ -1,0 +1,33 @@
+SETUP seed=696 clevel=31 maxclevel=31 hp=12 avoidance=12 munchkin=0
+exact_kill_scores  OUTCOME attack=thrust state=awake case=kill2 damage=9 hp=7 danger=92 score=101 want=101 ok
+OUTCOME attack=thrust state=awake case=exact damage=9 hp=8 danger=92 score=18 want=101 WRONG
+OUTCOME attack=thrust state=awake case=short damage=9 hp=9 danger=92 score=18 want=18 ok
+OUTCOME attack=whirlwind state=awake case=kill2 damage=18 hp=16 danger=92 score=110 want=110 ok
+OUTCOME attack=whirlwind state=awake case=exact damage=18 hp=17 danger=92 score=27 want=110 WRONG
+OUTCOME attack=whirlwind state=awake case=short damage=18 hp=18 danger=92 score=27 want=27 ok
+OUTCOME attack=leap state=awake case=kill2 damage=18 hp=16 danger=92 score=110 want=110 ok
+OUTCOME attack=leap state=awake case=exact damage=18 hp=17 danger=92 score=110 want=110 ok
+OUTCOME attack=leap state=awake case=short damage=18 hp=18 danger=92 score=27 want=27 ok
+OUTCOME attack=maim state=awake case=kill2 damage=18 hp=16 danger=92 score=110 want=110 ok
+OUTCOME attack=maim state=awake case=exact damage=18 hp=17 danger=92 score=27 want=110 WRONG
+OUTCOME attack=maim state=awake case=short damage=18 hp=18 danger=92 score=27 want=27 ok
+OUTCOME attack=vampire state=awake case=kill2 damage=62 hp=60 danger=92 score=154 want=154 ok
+OUTCOME attack=vampire state=awake case=exact damage=62 hp=61 danger=92 score=71 want=154 WRONG
+OUTCOME attack=vampire state=awake case=short damage=62 hp=62 danger=92 score=71 want=71 ok
+OUTCOME attack=thrust state=asleep case=kill2 damage=9 hp=7 danger=70 score=79 want=79 ok
+OUTCOME attack=thrust state=asleep case=exact damage=9 hp=8 danger=70 score=0 want=79 WRONG
+OUTCOME attack=thrust state=asleep case=short damage=9 hp=9 danger=70 score=0 want=0 ok
+OUTCOME attack=whirlwind state=asleep case=kill2 damage=18 hp=16 danger=70 score=88 want=88 ok
+OUTCOME attack=whirlwind state=asleep case=exact damage=18 hp=17 danger=70 score=0 want=88 WRONG
+OUTCOME attack=whirlwind state=asleep case=short damage=18 hp=18 danger=70 score=0 want=0 ok
+OUTCOME attack=leap state=asleep case=kill2 damage=18 hp=16 danger=70 score=88 want=88 ok
+OUTCOME attack=leap state=asleep case=exact damage=18 hp=17 danger=70 score=0 want=88 WRONG
+OUTCOME attack=leap state=asleep case=short damage=18 hp=18 danger=70 score=0 want=0 ok
+OUTCOME attack=maim state=asleep case=kill2 damage=18 hp=16 danger=70 score=88 want=88 ok
+OUTCOME attack=maim state=asleep case=exact damage=18 hp=17 danger=70 score=0 want=88 WRONG
+OUTCOME attack=maim state=asleep case=short damage=18 hp=18 danger=70 score=0 want=0 ok
+OUTCOME attack=vampire state=asleep case=kill2 damage=62 hp=60 danger=70 score=132 want=132 ok
+OUTCOME attack=vampire state=asleep case=exact damage=62 hp=61 danger=70 score=0 want=132 WRONG
+OUTCOME attack=vampire state=asleep case=short damage=62 hp=62 danger=70 score=0 want=0 ok
+SUMMARY wrong=9 of 30
+native-c/exactkill-696 finished: 0/1 passed
