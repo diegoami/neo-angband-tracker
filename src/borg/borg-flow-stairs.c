@@ -180,16 +180,10 @@ bool borg_flow_stair_less(int why, bool sneak)
 }
 
 /*
- * Prepare to flow towards "down" stairs
+ * Check whether the borg is willing to go down a level.
  */
-bool borg_flow_stair_more(int why, bool sneak, bool brave)
+bool borg_may_dive(bool brave)
 {
-    int i;
-
-    /* None to flow to */
-    if (!track_more.num)
-        return false;
-
     /* if there are no down stairs, don't filter use of up stairs */
     if (track_less.num) {
         /* not unless safe or munchkin/Lunal Mode or brave */
@@ -213,6 +207,24 @@ bool borg_flow_stair_more(int why, bool sneak, bool brave)
         if (borg.trait[BI_LIGHT] == 0 && borg.munchkin_mode == false)
             return false;
     }
+
+    return true;
+}
+
+/*
+ * Prepare to flow towards "down" stairs
+ */
+bool borg_flow_stair_more(int why, bool sneak, bool brave)
+{
+    int i;
+
+    /* None to flow to */
+    if (!track_more.num)
+        return false;
+
+    /* Do not dive when unfit for it */
+    if (!borg_may_dive(brave))
+        return false;
 
     /* don't head for the stairs if you are recalling,  */
     /* even if you are fleeing. */

@@ -1190,6 +1190,14 @@ bool borg_caution(void)
         }
     }
 
+    /* The wish to go down may be left from an earlier turn.  Unless getting
+     * away from something, check that the borg is still fit to dive. */
+    if (borg.stair_more && borg.trait[BI_CDEPTH] && !borg.goal.fleeing
+        && !borg.goal.fleeing_lunal && !borg.goal.fleeing_munchkin
+        && !borg.mon.scary && pos_danger <= borg.avoidance
+        && !borg_may_dive(false))
+        borg.stair_more = false;
+
     /* Take stairs down */
     if (borg.stair_more && !borg.goal.recalling) {
         /* Current grid */
