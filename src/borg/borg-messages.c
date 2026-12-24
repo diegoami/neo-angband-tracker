@@ -423,7 +423,9 @@ static void borg_parse_aux(char *msg, int len)
         return;
     }
 
-    if (prefix(msg, "The cave ")) {
+    /* Earthquakes, but not "The cave troll dies." (etc) */
+    if (prefix(msg, "The cave ceiling ") || prefix(msg, "The cave floor ")
+        || prefix(msg, "The cave quakes")) {
         borg_react(msg, "QUAKE:Somebody");
         borg_needs_new_sea = true;
         return;
