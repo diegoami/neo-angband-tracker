@@ -244,3 +244,33 @@ and stored as `patches/upstream-neo/635-store-stock-head-insert.patch` and `636-
 (base `71993e287`; targeted tests pass, full-suite results are recorded on the checkpoint). They are not posted; the
 submission decision stays with the owner. If upstream accepts 635, the hash
 re-pin here can be dropped on the next engine merge.
+
+## Source reference refresh — 2026-12-24
+
+Fetched both upstream masters read-only. Nothing was posted upstream and no
+tag, consumer, package or lab state changed.
+
+| Reference | Previous pin | New pin | Movement |
+| --- | --- | --- | --- |
+| Neo engine (`neostryder/neo-angband`) | `71993e287` | unchanged | already merged into owned master |
+| Official C (`angband/angband`) | `57ec343de` | `df767401d73577d5164d635fe8203eb5c95d0470` (2026-12-22) | 47 ahead, 0 behind; 31 ahead of `c-borg-reference` (`87994255b`) |
+
+The new C pin is the base for new C fix branches. The `c-original`,
+`c-borg-reference` and `workbench/c-borg` branches were not moved by this record.
+
+Checks at the new C pin: Debug build with no compiler warnings and 986/986 unit
+tests. The `test` frontend scenarios were not run. The only workflow change since
+`c-borg-reference` is a download mirror in `dos.yaml`; it changes no trigger.
+
+Borg changes that affect our lane:
+
+- `05e89a3c2` moves the monster-message block back out of the Word of Destruction
+  handler, which is the defect in
+  [695](https://github.com/diegoami/neo-angband-tracker/issues/695). Source-read
+  only; closure waits for import and checks under RULES 9.
+- `6f414b6f7` makes a twitchy Borg below level 5 leave the level and stops it
+  using Phase Door scrolls when twitchy unless it holds more than 10000 gold.
+- The nine `d <= kill->power` tests in
+  [696](https://github.com/diegoami/neo-angband-tracker/issues/696) are unchanged.
+- Textual merge of the residual drafts with the new pin: 691 and 694 are clean;
+  689 conflicts in `borg-fight-attack.c` and 690 in `borg-messages.c`.
