@@ -1,3 +1,13 @@
+# litroom-658: lighting a room that is already lit
+
+Native evidence for [issue 658](https://github.com/diegoami/neo-angband-tracker/issues/658). Fix: `9f1a7b955491aab68ccb6b95d397c384156f1048` (`task/litroom-658`).
+
+A Warrior with a torch and Scrolls of Light is asked ten times, ten turns apart, whether
+to light the area; the game's light effect is run for each scroll. The base reads ten
+scrolls in a lit room and ten in a dark one. The fix reads none and one. The dark
+corridor is identical. Output: [before](before.txt), [after](after.txt).
+
+Limits: the room is placed directly and the Borg does not move.
 
 Gates on both trees, Debug: no compiler warnings, 986/986 unit, 5/5 frontend.
 
