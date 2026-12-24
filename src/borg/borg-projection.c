@@ -87,7 +87,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* South -- check for walls */
         if (dy > 0) {
             for (ty = y1 + 1; ty < y2; ty++) {
-                if (!borg_cave_floor_bold(ty, x1))
+                if (!borg_cave_sight_bold(ty, x1))
                     return false;
             }
         }
@@ -95,7 +95,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* North -- check for walls */
         else {
             for (ty = y1 - 1; ty > y2; ty--) {
-                if (!borg_cave_floor_bold(ty, x1))
+                if (!borg_cave_sight_bold(ty, x1))
                     return false;
             }
         }
@@ -109,7 +109,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* East -- check for walls */
         if (dx > 0) {
             for (tx = x1 + 1; tx < x2; tx++) {
-                if (!borg_cave_floor_bold(y1, tx))
+                if (!borg_cave_sight_bold(y1, tx))
                     return false;
             }
         }
@@ -117,7 +117,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* West -- check for walls */
         else {
             for (tx = x1 - 1; tx > x2; tx--) {
-                if (!borg_cave_floor_bold(y1, tx))
+                if (!borg_cave_sight_bold(y1, tx))
                     return false;
             }
         }
@@ -133,7 +133,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
     /* Vertical "knights" */
     if (ax == 1) {
         if (ay == 2) {
-            if (borg_cave_floor_bold(y1 + sy, x1))
+            if (borg_cave_sight_bold(y1 + sy, x1))
                 return true;
         }
     }
@@ -141,7 +141,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
     /* Horizontal "knights" */
     else if (ay == 1) {
         if (ax == 2) {
-            if (borg_cave_floor_bold(y1, x1 + sx))
+            if (borg_cave_sight_bold(y1, x1 + sx))
                 return true;
         }
     }
@@ -171,7 +171,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* Note (below) the case (qy == f2), where */
         /* the LOS exactly meets the corner of a tile. */
         while (x2 - tx) {
-            if (!borg_cave_floor_bold(ty, tx))
+            if (!borg_cave_sight_bold(ty, tx))
                 return false;
 
             qy += m;
@@ -180,7 +180,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
                 tx += sx;
             } else if (qy > f2) {
                 ty += sy;
-                if (!borg_cave_floor_bold(ty, tx))
+                if (!borg_cave_sight_bold(ty, tx))
                     return false;
                 qy -= f1;
                 tx += sx;
@@ -210,7 +210,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
         /* Note (below) the case (qx == f2), where */
         /* the LOS exactly meets the corner of a tile. */
         while (y2 - ty) {
-            if (!borg_cave_floor_bold(ty, tx))
+            if (!borg_cave_sight_bold(ty, tx))
                 return false;
 
             qx += m;
@@ -219,7 +219,7 @@ bool borg_los(int y1, int x1, int y2, int x2)
                 ty += sy;
             } else if (qx > f2) {
                 tx += sx;
-                if (!borg_cave_floor_bold(ty, tx))
+                if (!borg_cave_sight_bold(ty, tx))
                     return false;
                 qx -= f1;
                 ty += sy;
@@ -309,6 +309,10 @@ bool borg_projectable(int y1, int x1, int y2, int x2)
         if ((x == x2) && (y == y2))
             return true;
 
+        /* Passable rubble can be hit, but not passed */
+        if (dist && ag->feat == FEAT_PASS_RUBBLE)
+            break;
+
         /* Calculate the new location */
         borg_inc_motion(&y, &x, y1, x1, y2, x2);
     }
@@ -396,6 +400,10 @@ bool borg_projectable_pure(int y1, int x1, int y2, int x2)
         if ((x == x2) && (y == y2))
             return true;
 
+        /* Passable rubble can be hit, but not passed */
+        if (dist && ag->feat == FEAT_PASS_RUBBLE)
+            break;
+
         /* Stop at monsters */
         if (ag->kill)
             break;
@@ -444,6 +452,10 @@ bool borg_projectable_dark(int y1, int x1, int y2, int x2)
         /* Check for arrival at "final target" */
         if ((x == x2) && (y == y2) && unknown >= 1)
             return true;
+
+        /* Passable rubble can be hit, but not passed */
+        if (dist && ag->feat == FEAT_PASS_RUBBLE)
+            break;
 
         /* Stop at monsters */
         if (ag->kill)
