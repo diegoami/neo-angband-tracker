@@ -308,6 +308,12 @@ bool borg_flow_recover(int dist)
             if (!borg_check_rest(y, x))
                 continue;
 
+            /* borg_recover() will not rest there if it is this dangerous */
+            int p = borg_danger(y, x, 1, true, false);
+            if (p >= borg.avoidance / 10
+                && p > borg_fear_region[y / 11][x / 11])
+                continue;
+
             /* Careful -- Remember it */
             borg_temp_x[borg_temp_n] = x;
             borg_temp_y[borg_temp_n] = y;
