@@ -1,0 +1,8 @@
+/tmp/claude-0/s/772631606815/scratchpad/fxs/sellrefused-713/scenario.c: In function ‘scenario’:
+/tmp/claude-0/s/772631606815/scratchpad/fxs/sellrefused-713/scenario.c:172:17: warning: implicit declaration of function ‘object_value’; did you mean ‘object_flags’? [-Wimplicit-function-declaration]
+  172 |     int price = object_value(o, 1);
+      |                 ^~~~~~~~~~~~
+      |                 object_flags
+OUTCOME mode=inertia item="Amulet of Inertia <-2>" game_price=0 borg_estimate=10 plans_to_sell=0 ok
+OUTCOME mode=dagger item="Dagger (1d4) (+0,+0)" game_price=150 borg_estimate=30 plans_to_sell=1 ok
+OUTCOME mode=spear item="Spear (1d6) (+0,+0)" game_price=204 borg_estimate=36 plans_to_sell=1 ok
