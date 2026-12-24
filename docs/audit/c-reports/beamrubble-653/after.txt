@@ -1,0 +1,3 @@
+OUTCOME mode=rubble charges_used=0 want=0 map_ahead=k???? ok
+OUTCOME mode=open charges_used=1 want=1 map_ahead=kkkkk ok
+OUTCOME mode=wall charges_used=1 want=1 map_ahead=kk??? ok
