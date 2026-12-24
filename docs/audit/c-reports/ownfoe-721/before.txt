@@ -1,0 +1,3 @@
+OUTCOME mode=under monster="poltergeist" borg_at=19,12 record_at=19,12 still_remembered=1 WRONG
+OUTCOME mode=elsewhere monster="poltergeist" borg_at=18,12 record_at=19,12 still_remembered=1 ok
+OUTCOME mode=visible monster="wolf" borg_at=19,12 record_at=19,12 still_remembered=0 ok
