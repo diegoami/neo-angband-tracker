@@ -1,0 +1,8 @@
+OUTCOME mode=view grids=12000 borg_only=2928 (24.4%) game_only=0 (0.0%)
+OUTCOME mode=project grids=12000 borg_only=2389 (19.9%) game_only=0 (0.0%)
+OUTCOME mode=viewfloor grids=12000 borg_only=0 (0.0%) game_only=0 (0.0%)
+OUTCOME mode=viewwall grids=12000 borg_only=638 (5.3%) game_only=25 (0.2%)
+OUTCOME mode=projectfloor grids=12000 borg_only=0 (0.0%) game_only=0 (0.0%)
+OUTCOME mode=projectwall grids=11348 borg_only=0 (0.0%) game_only=0 (0.0%)
+OUTCOME mode=danger archer_has_a_shot=0 danger: rubble=6 granite=0 floor=6 WRONG
+OUTCOME mode=dangerat archer_has_a_shot=1 danger: rubble=6 granite=-1 floor=6 ok
