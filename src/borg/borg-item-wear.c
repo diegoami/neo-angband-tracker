@@ -520,6 +520,31 @@ bool borg_wear_rings(void)
 }
 
 /*
+ * Pretend that the item in an equipment slot was replaced by one from pack slot
+ * "i", and went into the pack.  If a stack is left in "i" it needs an empty
+ * slot, which is returned so that it can be cleared again (otherwise -1).
+ */
+static int borg_swap_to_pack(int i, int slot)
+{
+    int hole = -1;
+
+    if (borg_items[i].iqty == 1) {
+        memcpy(&borg_items[i], &safe_items[slot], sizeof(borg_item));
+        return -1;
+    }
+
+    borg_items[i].iqty--;
+
+    /* With a full pack it is dropped */
+    if (safe_items[slot].iqty)
+        hole = borg_first_empty_inventory_slot();
+    if (hole >= 0)
+        memcpy(&borg_items[hole], &safe_items[slot], sizeof(borg_item));
+
+    return hole;
+}
+
+/*
  * Place our "swap" if needed.   We check both the armour and the weapon
  * then wear the one that give the best result (lowest danger).
  * This function is adopted from "borg_wear_stuff()" and borg_wear_rings
@@ -535,6 +560,7 @@ bool borg_backup_swap(int p)
 {
     int slot;
     int swap;
+    int hole;
 
     int32_t b_p  = 0L;
     int32_t b_p1 = 9999L;
@@ -589,11 +615,8 @@ bool borg_backup_swap(int p)
         /* Only a single item */
         borg_items[slot].iqty = 1;
 
-        /* The item it replaces takes its place in the pack */
-        if (borg_items[i].iqty == 1)
-            memcpy(&borg_items[i], &safe_items[slot], sizeof(borg_item));
-        else
-            borg_items[i].iqty--;
+        /* The item it replaces goes into the pack */
+        hole = borg_swap_to_pack(i, slot);
 
         /* Fix later */
         fix = true;
@@ -609,6 +632,8 @@ bool borg_backup_swap(int p)
 
         /* Restore the new item */
         memcpy(&borg_items[i], &safe_items[i], sizeof(borg_item));
+        if (hole >= 0)
+            memcpy(&borg_items[hole], &safe_items[hole], sizeof(borg_item));
 
         /* Examine the critical skills */
         if ((save_rconf) && borg.trait[BI_RCONF] == 0)
@@ -657,11 +682,8 @@ bool borg_backup_swap(int p)
         /* Only a single item */
         borg_items[slot].iqty = 1;
 
-        /* The item it replaces takes its place in the pack */
-        if (borg_items[i].iqty == 1)
-            memcpy(&borg_items[i], &safe_items[slot], sizeof(borg_item));
-        else
-            borg_items[i].iqty--;
+        /* The item it replaces goes into the pack */
+        hole = borg_swap_to_pack(i, slot);
 
         /* Fix later */
         fix = true;
@@ -688,6 +710,8 @@ bool borg_backup_swap(int p)
 
         /* Restore the new item */
         memcpy(&borg_items[i], &safe_items[i], sizeof(borg_item));
+        if (hole >= 0)
+            memcpy(&borg_items[hole], &safe_items[hole], sizeof(borg_item));
 
         /* Restore bonuses */
         if (fix)
