@@ -2168,6 +2168,7 @@ void borg_update(void)
 
         /* Do not use any stairs */
         borg.stair_less = borg.stair_more = false;
+        borg.time.flee_less = borg.time.flee_more = 0;
 
         /* Cannot rise past town */
         if (!borg.trait[BI_CDEPTH])

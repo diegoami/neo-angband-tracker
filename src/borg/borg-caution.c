@@ -667,6 +667,15 @@ static bool borg_heal(int danger)
 }
 
 /*
+ * Did I head for stairs in desperation within the last few steps?  If so, they
+ * should be taken even if the danger is out of sight.
+ */
+static bool borg_just_fled(borg_time when)
+{
+    return when && borg.time.now >= when && borg.time.now - when < 5;
+}
+
+/*
  * Be "cautious" and attempt to prevent death or dishonor.
  *
  * Strategy:
@@ -1173,7 +1182,8 @@ bool borg_caution(void)
     }
 
     /* Take stairs up */
-    if (borg.stair_less && !OPT(player, birth_force_descend)) {
+    if ((borg.stair_less || borg_just_fled(borg.time.flee_less))
+        && !OPT(player, birth_force_descend)) {
         /* Current grid */
         borg_grid *ag = &borg_grids[borg.c.y][borg.c.x];
 
@@ -1191,7 +1201,8 @@ bool borg_caution(void)
     }
 
     /* Take stairs down */
-    if (borg.stair_more && !borg.goal.recalling) {
+    if ((borg.stair_more || borg_just_fled(borg.time.flee_more))
+        && !borg.goal.recalling) {
         /* Current grid */
         borg_grid *ag = &borg_grids[borg.c.y][borg.c.x];
 
@@ -1350,6 +1361,9 @@ bool borg_caution(void)
                 /* Note */
                 borg_note("# Desperate for Stairs (one)");
 
+                /* Take them on arrival */
+                borg.time.flee_less = borg.time.now;
+
                 borg.status.desperate = false;
                 return true;
             }
@@ -1362,6 +1376,9 @@ bool borg_caution(void)
             if (borg_flow_stair_less(GOAL_FLEE, false)) {
                 /* Note */
                 borg_note("# Desperate for Stairs (two)");
+
+                /* Take them on arrival */
+                borg.time.flee_less = borg.time.now;
 
                 borg.status.desperate = false;
                 return true;
@@ -1402,6 +1419,9 @@ bool borg_caution(void)
                     /* Note */
                     borg_note("# Desperate for Stairs (three)");
 
+                    /* Take them on arrival */
+                    borg.time.flee_less = borg.time.now;
+
                     borg.status.desperate = false;
                     return true;
                 }
@@ -1415,6 +1435,9 @@ bool borg_caution(void)
             if (borg_flow_stair_more(GOAL_FLEE, false, false)) {
                 /* Note */
                 borg_note("# Desperate for Stairs (four)");
+
+                /* Take them on arrival */
+                borg.time.flee_more = borg.time.now;
 
                 borg.status.desperate = false;
                 return true;
