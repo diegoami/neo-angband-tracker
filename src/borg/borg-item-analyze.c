@@ -26,7 +26,6 @@
 #include "../obj-knowledge.h"
 #include "../obj-power.h"
 #include "../obj-slays.h"
-#include "../obj-tval.h"
 #include "../obj-util.h"
 
 #include "borg-item-activation.h"
@@ -656,13 +655,6 @@ void borg_item_analyze(
     /* If it's not The One Ring, then it's worthless if cursed */
     if (item->cursed && !item->one_ring)
         item->value = 0L;
-
-    /* The estimate can be wrong, but the shops go by the game's price.  See
-     * store_will_buy() in store.c */
-    if (item->value > 0 && object_value(real_item, 1) <= 0
-        && !(OPT(player, birth_no_selling) && tval_has_variable_power(real_item)
-            && !object_runes_known(real_item)))
-        item->no_sale = true;
 }
 
 /*

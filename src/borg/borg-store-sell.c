@@ -21,6 +21,9 @@
 
 #ifdef ALLOW_BORG
 
+#include "../obj-knowledge.h"
+#include "../obj-power.h"
+#include "../obj-tval.h"
 #include "../obj-util.h"
 #include "../ui-menu.h"
 
@@ -811,6 +814,22 @@ static bool borg_store_buys(borg_item *item, int who)
 }
 
 /*
+ * Will the shops refuse this pack item as worthless?  See store_will_buy() in
+ * store.c.
+ */
+static bool borg_shops_refuse(const borg_item *item)
+{
+    const struct object *obj = player->upkeep->inven[item - borg_items];
+
+    if (!obj || object_value(obj, 1) > 0)
+        return false;
+
+    /* Without selling, they take unknown runes for nothing */
+    return !(OPT(player, birth_no_selling) && tval_has_variable_power(obj)
+             && !object_runes_known(obj));
+}
+
+/*
  * Determine if an item should be sold
  */
 static bool borg_good_sell(borg_item *item, int who)
@@ -829,8 +848,8 @@ static bool borg_good_sell(borg_item *item, int who)
             return false;
     }
 
-    /* The shops refuse some items that look valuable */
-    if (item->no_sale)
+    /* The shops go by the game's price, not by my estimate */
+    if (item->value > 0 && borg_shops_refuse(item))
         return false;
 
     /* make sure we are in the shop that buys this */
