@@ -1,16 +1,19 @@
 # darkvein-652: exploration stalls next to a vein it will not dig
 
-Native evidence for [issue 652](https://github.com/diegoami/neo-angband-tracker/issues/652). Fix: `fe6aa0fc01f089f39ec8d4be084799e84f4a9fb6` (`task/darkvein-652`).
+Native evidence for [issue 652](https://github.com/diegoami/neo-angband-tracker/issues/652). Fix: `309a3fee279cee4455ed9a814c562d99465629ec` (`task/darkvein-652`).
 
 A level 30 Warrior explores a corridor whose west end is unknown. With a Shovel it
 can dig magma but not quartz, so the mining code stays out. On the base it walks to
-a magma vein with treasure and then does nothing for the remaining 58 of 60 calls.
+a magma vein with treasure and then does nothing for the remaining 118 of 120 calls.
 With the fix it explores the end in 12 moves. The three controls (no vein, rubble,
 and a Pick that can mine) are identical. Output: [before](before.txt), [after](after.txt).
 
+Two vault cases were added after an external review. With a Pick, the Warrior walks 81 grids to
+a quartz wall in front of a permanent one and digs it, as on the base; the first version of the
+fix (`fe6aa0fc0`) stood still. With a Shovel, a magma wall there stalls the base and not the fix.
+
 Limits: the level and the Borg's map are placed directly, the fixture carries out the
-moves, and only the mining and exploration calls of a turn are made. Vault walls were
-not tested.
+moves, and only the mining and exploration calls of a turn are made.
 
 Gates on both trees, Debug: no compiler warnings, 986/986 unit, 5/5 frontend.
 

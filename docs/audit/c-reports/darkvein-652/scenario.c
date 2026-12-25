@@ -1,7 +1,7 @@
 /* Synthetic native C fixture for darkvein-652.  Not part of the fix.
  *
  * A level 30 Warrior explores a corridor.  Everything is known except its west
- * end.  Up to 60 times, the fixture makes the borg's mining and exploration
+ * end.  Up to 120 times, the fixture makes the borg's mining and exploration
  * calls in the order borg_think_dungeon() makes them, and carries out each
  * movement key.
  *
@@ -11,6 +11,10 @@
  *   rubble   the corridor's east end is rubble (control: it is dug)
  *   mine     the same vein, and a Pick good enough for quartz (control: it
  *            is mined)
+ *   vault    a quartz wall in front of a permanent one, 80 grids east, no
+ *            unknown grids, and the Pick: it should walk there and dig
+ *   vaultmagma  the same nearby, of magma, with the Shovel: walking there
+ *            is useless, because only a borg that can dig quartz digs vaults
  *
  * Interventions: the level and the borg's map of it are placed directly, and
  * moves are carried out by the fixture, one grid per key.
@@ -62,7 +66,7 @@
 
 static term screen;
 #define H 24
-#define W 40
+#define W 120
 static const char *mode;
 
 static struct object *known_item(int tval, const char *name, int number)
@@ -97,10 +101,16 @@ static const char *drain(void)
 static void build_level(void)
 {
     for (int y = 0; y < H; ++y) for (int x = 0; x < W; ++x)
-        if (y != 12 || x < 2 || x > 22)
+        if (y != 12 || x < 2 || x > (streq(mode, "vault") ? 99 : 22))
             square_set_feat(cave, loc(x, y), FEAT_GRANITE);
     if (streq(mode, "vein") || streq(mode, "mine"))
         square_set_feat(cave, loc(VX, 11), FEAT_MAGMA_K);
+    /* a permanent wall, and in front of it one that can be dug */
+    if (streq(mode, "vault") || streq(mode, "vaultmagma")) {
+        int x = streq(mode, "vault") ? 99 : VX;
+        square_set_feat(cave, loc(x, 10), FEAT_PERM);
+        square_set_feat(cave, loc(x, 11), streq(mode, "vault") ? FEAT_QUARTZ : FEAT_MAGMA);
+    }
     if (streq(mode, "rubble"))
         square_set_feat(cave, loc(VX, 12), FEAT_RUBBLE);
 }
@@ -132,7 +142,7 @@ int setup_tests(void **state)
     struct object *torch = known_item(TV_LIGHT, "Wooden Torch", 1);
     torch->timeout = 4000;
     inven_wield(torch, wield_slot(torch));
-    struct object *tool = known_item(TV_DIGGING, streq(mode, "mine") ? "Pick" : "Shovel", 1);
+    struct object *tool = known_item(TV_DIGGING, streq(mode, "mine") || streq(mode, "vault") ? "Pick" : "Shovel", 1);
     inven_wield(tool, wield_slot(tool));
     known_item(TV_FOOD, "Ration of Food", 8);
     player->upkeep->update |= PU_BONUS | PU_HP | PU_TORCH | PU_INVEN | PU_UPDATE_VIEW | PU_MONSTERS;
@@ -163,10 +173,11 @@ int setup_tests(void **state)
 static int scenario_explore(void *state)
 {
     int moves = 0, refused = 0, dug = 0, calls;
-    char path[256] = "";
+    char path[600] = "";
 
     /* The west end has not been seen. */
-    for (int y = 11; y <= 13; y++) for (int x = 1; x <= 3; x++)
+    borg.status.vault = prefix(mode, "vault");
+    if (!streq(mode, "vault")) for (int y = 11; y <= 13; y++) for (int x = 1; x <= 3; x++)
         borg_grids[y][x].feat = FEAT_NONE;
     printf("SETUP mode=%s dig=%d can_dig_magma=%d can_dig_quartz=%d\n", mode,
         borg.trait[BI_DIG], borg_can_dig(false, FEAT_MAGMA_K),
@@ -175,10 +186,12 @@ static int scenario_explore(void *state)
     if (streq(mode, "mine") || streq(mode, "vein")) {
         track_vein.num = 1; track_vein.x[0] = VX; track_vein.y[0] = 11;
     }
-    for (calls = 1; calls <= 60; calls++) {
+    for (calls = 1; calls <= 120; calls++) {
         borg_flush();
         bool acted = borg_flow_old(GOAL_TAKE) || borg_flow_vein(true, 5)
             || borg_flow_vein(false, 10) || borg_flow_old(GOAL_DARK)
+            || borg_flow_old(GOAL_VAULT)
+            || (borg.status.vault && borg_flow_vault(35))
             || borg_flow_vein(false, 250) || borg_flow_dark(true)
             || borg_flow_dark(false);
         const char *k = drain();
@@ -198,7 +211,7 @@ static int scenario_explore(void *state)
         if (to.x <= 4) break;
     }
     bool reached = player->grid.x <= 4;
-    bool want_dig = streq(mode, "rubble") || streq(mode, "mine");
+    bool want_dig = streq(mode, "rubble") || streq(mode, "mine") || streq(mode, "vault");
     bool good = want_dig ? dug == 1 : reached;
     printf("OUTCOME mode=%s moves=%d calls_doing_nothing=%d dug=%d final_x=%d reached_unknown=%d path=%s%s\n",
         mode, moves, refused, dug, player->grid.x, reached, path, good ? "ok" : "WRONG");
