@@ -13,6 +13,11 @@
  *
  * Interventions: the corridor, the mana and the borg's fear are set directly,
  * and the fear does not fade while the test runs.
+ *
+ *   hurt     mana is full but hit points are low; the whole corridor is calm
+ *            enough to rest for mana, but not for hit points
+ *   rod      a Rod of Recall is recharging; the east end is calm enough to
+ *            rest for that, though not for mana
  */
 #include "unit-test.h"
 #include "test-utils.h"
@@ -139,6 +144,7 @@ int setup_tests(void **state)
     torch->timeout = 4000;
     inven_wield(torch, wield_slot(torch));
     known_item(TV_FOOD, "Ration of Food", 8);
+    if (streq(mode, "rod")) known_item(TV_ROD, "Recall", 1)->timeout = 50;
     player->upkeep->update |= PU_BONUS | PU_HP | PU_TORCH | PU_INVEN | PU_UPDATE_VIEW | PU_MONSTERS;
     update_stuff(player);
     player->chp = player->mhp;
@@ -164,6 +170,22 @@ int setup_tests(void **state)
     return 0;
 }
 
+/* A place that is calm enough for one kind of rest only. */
+static void set_limits(void)
+{
+    /* mana is full, so the calmer limit for mana does not help */
+    if (streq(mode, "hurt")) {
+        player->csp = player->msp; player->chp = player->mhp / 4;
+    }
+    borg_find_all_items(); borg_notice(true);
+    int hp = borg.avoidance = borg.trait[BI_CURHP];
+    memset(borg_fear_region, 0, sizeof(borg_fear_region));
+    memset(borg_fear_monsters, 0, sizeof(borg_fear_monsters));
+    for (int x = 0; x < W; x++)
+        borg_fear_monsters[12][x] = streq(mode, "hurt") ? 2 : x > 30 ? hp / 10 : hp / 4 + 1;
+    if (streq(mode, "rod")) borg_fear_region[1][3] = hp / 20;
+}
+
 static int scenario(void *state)
 {
     int moves = 0, idle = 0, rests = 0;
@@ -183,6 +205,7 @@ static int scenario(void *state)
         for (int r = 0; r < 3; r++)
             if (!streq(mode, "refuge")) borg_fear_region[1][r] = hp / 20;
     if (streq(mode, "refuge")) { borg_fear_region[1][0] = borg_fear_region[1][1] = hp / 20; }
+    if (streq(mode, "hurt") || streq(mode, "rod")) { set_limits(); hp = borg.avoidance; }
     int p = borg_danger(borg.c.y, borg.c.x, 1, true, false);
     printf("SETUP mode=%s hp=%d/%d mana=%d/%d danger=%d limit_to_rest=%d may_rest_here=%d\n", mode,
         hp, borg.trait[BI_MAXHP], borg.trait[BI_CURSP], borg.trait[BI_MAXSP], p,
@@ -196,14 +219,14 @@ static int scenario(void *state)
         if (strchr(k, 'R')) { rests++; break; }
         int dir = 0;
         for (const char *c = k; *c; c++) if (*c >= '1' && *c <= '9') dir = *c - '0';
-        if (!dir) { printf("NOTE unexpected keys \"%s\"\n", k); break; }
+        if (!dir) { idle++; continue; } /* some other action */
         monster_swap(player->grid, loc_sum(player->grid, ddgrid[dir]));
         update_view(cave, player);
         borg.c = player->grid;
         moves++;
         my_strcat(path, format("%d ", player->grid.x), sizeof(path));
     }
-    bool good = streq(mode, "uneasy") ? moves == 0 : rests == 1;
+    bool good = streq(mode, "uneasy") || streq(mode, "hurt") ? moves == 0 : rests == 1;
     printf("OUTCOME mode=%s moves=%d rested=%d left_to_other_goals=%d path=%s%s\n", mode, moves, rests, idle, path, good ? "ok" : "WRONG");
     require(good);
     ok;

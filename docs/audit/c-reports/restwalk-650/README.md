@@ -1,11 +1,17 @@
 # restwalk-650: pacing between resting places
 
-Native evidence for [issue 650](https://github.com/diegoami/neo-angband-tracker/issues/650). Fix: `69f761ab3452bed0442678a898cdfa0ed1f96e56` (`task/restwalk-650`).
+Native evidence for [issue 650](https://github.com/diegoami/neo-angband-tracker/issues/650). Fix: `eb60318e4a6c9cfdff8cda557f0ecd671f3c9042` (`task/restwalk-650`).
 
 A level 20 Priest with 1 of 33 mana stands in a long corridor with danger 21, above the
 limit of 14 for resting. On the base it paces between x=25 and x=32 for all 60 steps.
 With the fix it does not set off. When the east end is calm it goes there and rests on
-both; the fix stops one step earlier. Output: [before](before.txt), [after](after.txt).
+both; the fix stops one step earlier.
+
+Two cases were added after an external review. A Priest with full mana but few hit points
+paces on the base (57 moves) and on the first version of the fix (`69f761ab3`), and stays with
+the current one. A Priest with a recharging Rod of Recall walks to a place calm enough to
+rest for that on the base and with the current fix; the first version did not go.
+ Output: [before](before.txt), [after](after.txt).
 
 Limits: fear values are set directly, within the limits `borg_check_rest()` accepts, and
 do not fade. Only the resting calls of a turn are made.

@@ -4,3 +4,7 @@ SETUP mode=refuge hp=144/144 mana=1/33 danger=21 limit_to_rest=14 may_rest_here=
 OUTCOME mode=refuge moves=13 rested=1 left_to_other_goals=0 path=19 20 21 22 23 24 25 26 27 28 29 30 31 ok
 SETUP mode=safe hp=144/144 mana=1/33 danger=0 limit_to_rest=14 may_rest_here=1
 OUTCOME mode=safe moves=0 rested=1 left_to_other_goals=0 path=ok
+SETUP mode=rod hp=144/144 mana=1/33 danger=37 limit_to_rest=14 may_rest_here=0
+OUTCOME mode=rod moves=13 rested=1 left_to_other_goals=0 path=19 20 21 22 23 24 25 26 27 28 29 30 31 ok
+SETUP mode=hurt hp=36/144 mana=33/33 danger=2 limit_to_rest=3 may_rest_here=1
+OUTCOME mode=hurt moves=0 rested=0 left_to_other_goals=60 path=ok
