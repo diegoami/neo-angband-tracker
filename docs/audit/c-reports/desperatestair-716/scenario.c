@@ -6,6 +6,9 @@
  * the monster is out of sight, and borg_caution() is asked again.
  *
  *   danger   does it take the staircase it fled to?
+ *   down     the same with a staircase down
+ *   later    it is kept from the staircase, and walks over it 20 moves later
+ *            in safety: it must not take it then
  *   calm     no monster, and it is put on the staircase (control: it stays)
  *
  * Interventions: the level and the monster are placed directly.  The monster
@@ -104,7 +107,7 @@ static const char *drain(void)
 
 static void build_level(void)
 {
-    square_set_feat(cave, loc(18, 11), FEAT_LESS);
+    square_set_feat(cave, loc(18, 11), streq(getenv("FIX_MODE"), "down") ? FEAT_MORE : FEAT_LESS);
 }
 
 int setup_tests(void **state)
@@ -163,18 +166,21 @@ int setup_tests(void **state)
 static int scenario(void *state)
 {
     char k1[64] = "", k2[64];
-    bool danger = streq(mode, "danger");
+    bool danger = !streq(mode, "calm");
+    bool down = streq(mode, "down");
     struct monster *mon = NULL;
-    borg_grids[11][18].feat = FEAT_LESS;
-    track_less.num = 1; track_less.x[0] = 18; track_less.y[0] = 11;
+    borg_grids[11][18].feat = down ? FEAT_MORE : FEAT_LESS;
+    if (down) { track_more.num = 1; track_more.x[0] = 18; track_more.y[0] = 11; }
+    else { track_less.num = 1; track_less.x[0] = 18; track_less.y[0] = 11; }
     borg.stair_less = borg.stair_more = false;
     if (danger) {
         mon = t_add_monster(cave, loc(19, 12), "stone troll");
         mflag_on(mon->mflag, MFLAG_AWARE);
         update_mon(mon, cave, true);
         borg_update(); borg_notice(true);
-        borg_grids[11][18].feat = FEAT_LESS;
-        track_less.num = 1; track_less.x[0] = 18; track_less.y[0] = 11;
+        borg_grids[11][18].feat = down ? FEAT_MORE : FEAT_LESS;
+        if (down) { track_more.num = 1; track_more.x[0] = 18; track_more.y[0] = 11; }
+    else { track_less.num = 1; track_less.x[0] = 18; track_less.y[0] = 11; }
         int p = borg_danger(borg.c.y, borg.c.x, 1, true, false);
         borg.avoidance = p - 1;
         borg.stair_less = borg.stair_more = false;
@@ -186,6 +192,7 @@ static int scenario(void *state)
         for (int i = 1; i < borg_kills_nxt; i++) if (borg_kills[i].r_idx) borg_delete_kill(i);
         memset(borg_fear_region, 0, sizeof(borg_fear_region)); memset(borg_fear_monsters, 0, sizeof(borg_fear_monsters));
     }
+    borg.time.now += streq(mode, "later") ? 20 : 1;
     monster_swap(player->grid, loc(18, 11));
     borg.c = player->grid;
     borg.avoidance = player->chp;
@@ -194,9 +201,10 @@ static int scenario(void *state)
     borg_flush();
     borg_caution();
     my_strcpy(k2, drain(), sizeof(k2));
-    bool took = strchr(k2, '<') != NULL;
-    printf("OUTCOME mode=%s keys_in_danger=\"%s\" keys_on_stairs=\"%s\" takes_stairs=%d %s\n", mode, k1, k2, took, took == danger ? "ok" : "WRONG");
-    require(took == danger);
+    bool took = strchr(k2, down ? '>' : '<') != NULL;
+    bool want = danger && !streq(mode, "later");
+    printf("OUTCOME mode=%s keys_in_danger=\"%s\" keys_on_stairs=\"%s\" takes_stairs=%d %s\n", mode, k1, k2, took, took == want ? "ok" : "WRONG");
+    require(took == want);
     ok;
 }
 

@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory(prefix="desperatestair-716-") as d:
     exe = Path(d) / "observer"
     link[link.index("-o") + 1] = str(exe)
     subprocess.run(link, cwd=build, check=True)
-    fails = ('danger',) if a.expected == "before" else ()
-    for mode in ('danger', 'calm'):
+    fails = ('danger', 'down') if a.expected == "before" else ()
+    for mode in ('danger', 'down', 'later', 'calm'):
         r = subprocess.run([exe, "-v"], cwd=build / "game", text=True, errors="replace",
                            env=os.environ | {"LC_ALL": "C.UTF-8", "FIX_PROFILE": d, "FIX_MODE": mode},
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
