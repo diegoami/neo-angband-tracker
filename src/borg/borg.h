@@ -220,6 +220,8 @@ struct borg_struct {
         borg_time detect_evil; /* When we last detected evil */
         borg_time detect_obj; /* When we last detected objects */
         borg_time last_kill_mult; /* When a multiplier was last killed */
+        borg_time flee_less; /* When last desperate for up stairs */
+        borg_time flee_more; /* When last desperate for down stairs */
     } time;
 
     /* time stamps for processing see invisible */
