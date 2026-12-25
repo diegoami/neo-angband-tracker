@@ -39,14 +39,16 @@
  * Determine if a grid is "interesting" (and should be explored)
  *
  * A grid is "interesting" if it is a closed door, rubble, a visible trap,
- * or an "unknown" grid.
+ * or an "unknown" grid,
+ * or a non-perma-wall adjacent to a perma-wall. (GCV)
  *
- * Veins and walls are not, because borg_play_step() does not dig them while
- * exploring.  See borg_flow_vein() and borg_flow_vault() for those.
+ * Veins are not, because borg_play_step() does not dig them while exploring.
+ * See borg_flow_vein() for those.
  */
 static bool borg_flow_dark_interesting(int y, int x)
 {
-    int i;
+    int oy;
+    int ox, i;
 
     borg_grid *ag;
 
@@ -60,6 +62,49 @@ static bool borg_flow_dark_interesting(int y, int x)
     /* Efficiency -- Ignore "boring" grids */
     if (ag->feat < FEAT_SECRET && ag->feat != FEAT_CLOSED)
         return false;
+
+    /* "Vaults" Explore non perma-walls adjacent to a perma wall */
+    if (ag->feat == FEAT_GRANITE || ag->feat == FEAT_MAGMA
+        || ag->feat == FEAT_QUARTZ) {
+
+        /* Do not attempt when confused */
+        if (borg.trait[BI_ISCONFUSED])
+            return false;
+
+        /* hack and cheat.  No vaults  on this level */
+        if (!borg.status.vault)
+            return false;
+
+        /* borg_flow_vault() takes over nearby, if we can dig quartz */
+        if (!borg_can_dig(false, FEAT_QUARTZ))
+            return false;
+
+        /* make sure we can dig */
+        if (!borg_can_dig(false, ag->feat))
+            return false;
+
+        /* Do not attempt on the edge */
+        if (x < AUTO_MAX_X - 1 && y < AUTO_MAX_Y - 1 && x > 1 && y > 1) {
+            /* scan the adjacent grids */
+            for (ox = -1; ox <= 1; ox++) {
+                for (oy = -1; oy <= 1; oy++) {
+
+                    /* Acquire location */
+                    ag = &borg_grids[oy + y][ox + x];
+
+                    /* skip non perma grids wall */
+                    if (ag->feat != FEAT_PERM)
+                        continue;
+
+                    /* at least one perm wall next to this, dig it out */
+                    return true;
+                }
+            }
+        }
+
+        /* not adjacent to a GCV,  Restore Grid */
+        ag = &borg_grids[y][x];
+    }
 
     /* Explore "rubble" */
     if (ag->feat == FEAT_RUBBLE && !borg.trait[BI_ISWEAK]) {
