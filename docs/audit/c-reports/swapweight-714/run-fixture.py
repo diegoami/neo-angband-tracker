@@ -22,8 +22,8 @@ with tempfile.TemporaryDirectory(prefix="swapweight-714-") as d:
     exe = Path(d) / "observer"
     link[link.index("-o") + 1] = str(exe)
     subprocess.run(link, cwd=build, check=True)
-    fails = ('loaded',) if a.expected == "before" else ()
-    for mode in ('loaded', 'light'):
+    fails = ('loaded', 'stack') if a.expected == "before" else ()
+    for mode in ('loaded', 'stack', 'light'):
         r = subprocess.run([exe, "-v"], cwd=build / "game", text=True, errors="replace",
                            env=os.environ | {"LC_ALL": "C.UTF-8", "FIX_PROFILE": d, "FIX_MODE": mode},
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

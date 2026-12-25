@@ -7,6 +7,7 @@
  * swap it asks for is carried out.
  *
  *   loaded   that weight
+ *   stack    the same with two Shovels in the pack
  *   light    no extra weight (control)
  *
  * What is measured: the danger it promises itself and the danger it gets.
@@ -138,7 +139,7 @@ int setup_tests(void **state)
     known_item(TV_FOOD, "Ration of Food", 8);
     struct object *s1 = known_item(TV_DIGGING, "Shovel", 1);
     inven_wield(s1, wield_slot(s1));
-    struct object *s2 = known_item(TV_DIGGING, "Shovel", 1);
+    struct object *s2 = known_item(TV_DIGGING, "Shovel", streq(mode, "stack") ? 2 : 1);
     s1->to_h = s2->to_h = s1->known->to_h = s2->known->to_h = 8;
     s1->to_d = s2->to_d = s1->known->to_d = s2->known->to_d = 8;
     player->upkeep->update |= PU_BONUS | PU_HP | PU_TORCH | PU_INVEN | PU_UPDATE_VIEW | PU_MONSTERS;
@@ -183,7 +184,7 @@ static int scenario(void *state)
     update_mon(mon, cave, true);
     borg_update();
     if (!borg_grids[12][27].kill) { printf("SETUPFAIL no record\n"); return 1; }
-    if (streq(mode, "loaded")) {
+    if (!streq(mode, "light")) {
         /* the weight at which one Shovel less is one speed point more */
         struct object *shot = known_item(TV_SHOT, "Iron Shot", 1);
         int w = borg_item_weight(&borg_items[INVEN_WIELD]);
