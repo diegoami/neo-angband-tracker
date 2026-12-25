@@ -1,0 +1,12 @@
+first-30-15-11: end=crash turn=22952 Assertion `square_in_bounds(c, grid)' failed.
+first-30-15-51: end=crash turn=13921 Assertion `square_in_bounds(c, grid)' failed.
+first-38-35-22: end=crash turn=38766 Assertion `square_in_bounds(c, grid)' failed.
+first-38-35-51: end=crash turn=50649 Assertion `square_in_bounds(c, grid)' failed.
+first-48-60-51: end=crash turn=23115 Assertion `square_in_bounds(c, grid)' failed.
+first-48-60-61: end=crash turn=46666 Assertion `square_in_bounds(c, grid)' failed.
+fixed-30-15-11: end=walltime turn=250457
+fixed-30-15-51: end=walltime turn=163084
+fixed-38-35-22: end=walltime turn=160176
+fixed-38-35-51: end=walltime turn=200049
+fixed-48-60-51: end=walltime turn=164051
+fixed-48-60-61: end=walltime turn=174475

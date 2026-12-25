@@ -5,6 +5,8 @@ This is **necrolight-296 / issue #296**, a C Borg defect
 
 Necromancers cast worse in the light: whenever their square is lit, the game adds 25 points to every spell's failure chance. The Borg estimates that failure chance before deciding to cast, and it refuses an attack spell whose estimate is over its limit (25% for Vampire Strike against an ordinary monster). Its estimate added the light penalty only when the Borg's own torch lit the square, and Necromancers normally carry no torch. A level-26 Necromancer standing in a permanently lit room facing a kobold therefore estimated 8% failure for Vampire Strike while the game used 33%, and cast it anyway. The correction uses the same lit-square test as the game: the estimate becomes 33% and the Borg does not cast the spell.
 
+**This page describes the first correction, `ea838de67`, which could crash the game. See the [follow-up](followup-imagined/README.md) for the current one.**
+
 ## What to watch
 
 Casts Vampire Strike (1 = yes) with the game's failure chance above the Borg's 25% limit; the suite line is the scenario's own pass/fail check.
