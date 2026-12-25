@@ -7,6 +7,9 @@
  *             game's view and the borg's light map
  *   gone      level 20 Necromancer: a monster three grids away leaves, and the
  *             borg updates again.  Does it still believe the monster is there?
+ *   fail      level 1 Necromancer in the dark: is the borg's failure rate for
+ *             Nether Bolt the game's?
+ *   faillit   the same on a permanently lit grid
  *   torch     Warrior with a Wooden Torch: same comparison as sweep (control)
  *   gonetorch Warrior, monster at distance 1 leaves (control)
  *   frontier  Warrior with a torch, only the grid at distance 2 is unknown
@@ -36,6 +39,8 @@
 #include "player-calcs.h"
 #include "borg/borg-caution.h"
 #include "borg/borg-cave.h"
+#include "borg/borg-magic.h"
+#include "player-spell.h"
 #include "borg/borg-cave-light.h"
 #include "borg/borg-cave-util.h"
 #include "borg/borg-cave-view.h"
@@ -82,7 +87,7 @@ static struct object *known_item(int tval, const char *name, int number)
 }
 
 static const char *mode;
-static bool necro(void) { return streq(mode, "sweep") || streq(mode, "gone"); }
+static bool necro(void) { return streq(mode, "sweep") || streq(mode, "gone") || prefix(mode, "fail"); }
 
 int setup_tests(void **state)
 {
@@ -111,7 +116,7 @@ int setup_tests(void **state)
     player->cave = cave_new(H, W);
     player_place(cave, player, loc(5, CORR_Y));
     player->depth = player->max_depth = cave->depth = player->cave->depth = 5;
-    if (!streq(mode, "sweep"))
+    if (!streq(mode, "sweep") && !prefix(mode, "fail"))
         player_exp_gain(player, player_exp[18] * player->expfact / 100);
     character_dungeon = true;
     if (!necro()) {
@@ -165,6 +170,19 @@ static int scenario_light(void *state)
         printf("OUTCOME mode=%s step=%d targets=%d\n",
             mode, took_step, borg_temp_n);
         require(took_step == streq(mode, "frontier"));
+        ok;
+    }
+
+    if (prefix(mode, "fail")) {
+        if (streq(mode, "faillit")) sqinfo_on(square(cave, player->grid)->info, SQUARE_GLOW);
+        player->upkeep->update |= PU_UPDATE_VIEW;
+        update_stuff(player);
+        borg_notice(true);
+        int game = spell_chance(0), est = borg_spell_fail_rate(NETHER_BOLT);
+        printf("OUTCOME mode=%s level=%d grid_lit=%d game_fail=%d borg_fail=%d %s\n", mode, player->lev,
+            square_islit(cave, player->grid), game, est, game == est ? "ok" : "WRONG");
+        require(square_islit(cave, player->grid) == streq(mode, "faillit"));
+        require(game == est);
         ok;
     }
 

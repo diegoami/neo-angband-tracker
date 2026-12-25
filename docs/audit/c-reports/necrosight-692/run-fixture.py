@@ -23,8 +23,8 @@ with tempfile.TemporaryDirectory(prefix="necrosight-692-") as d:
     exe = Path(d) / "observer"
     link[link.index("-o") + 1] = str(exe)
     subprocess.run(link, cwd=build, check=True)
-    fails = {"base": {"sweep", "gone", "frontier"}, "necrosight": {"frontier"}, "both": set()}[a.expected]
-    for mode in ("sweep", "gone", "torch", "gonetorch", "frontier", "known"):
+    fails = {"base": {"sweep", "gone", "frontier", "faillit"}, "necrosight": {"frontier"}, "both": set()}[a.expected]
+    for mode in ("sweep", "gone", "fail", "faillit", "torch", "gonetorch", "frontier", "known"):
         r = subprocess.run([exe, "-v"], cwd=build / "game", text=True, errors="replace",
                            env=os.environ | {"LC_ALL": "C.UTF-8", "NS692_PROFILE": d, "NS692_MODE": mode},
                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT)

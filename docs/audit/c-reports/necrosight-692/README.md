@@ -5,8 +5,8 @@ Native evidence for [issue 692](https://github.com/diegoami/neo-angband-tracker/
 | Tree | Commit |
 | --- | --- |
 | Base, official C master | `df767401d73577d5164d635fe8203eb5c95d0470` |
-| Necromancer sight fix (`task/necrosight-692`) | `95cddc5ad01f8699a3f94fa35dd0d25f78da99a8` |
-| Both fixes (`task/darkfrontier-693`, on top of the first) | `77a7a4cb95cf76e71e67928c25d1ef961d932040` |
+| Necromancer sight fix (`task/necrosight-692`) | `e88d7488173c06d86db54d25407a9196e6d8c9e3` |
+| Both fixes (`task/darkfrontier-693`, on top of the first) | `fd48873a2b57b6aae6f2510abf699b22e6565c22` |
 
 ## Result
 
@@ -16,6 +16,8 @@ A character stands in a dark dead-end corridor at depth 5.
 | --- | --- | --- | --- |
 | Necromancer, no light, levels 1 to 50: light map against the game's view, distances 1 to 9 | wrong at all 7 levels | equal at all 7 | equal at all 7 |
 | Level 20 Necromancer, an orc 3 grids away has left | still believed there, danger 24 | forgotten, danger 0 | as before |
+| Level 1 Necromancer in the dark, failure rate of Nether Bolt (game: 16%) | 16% | 16% | 16% |
+| The same on a lit grid (game: 41%) | 16% | 41% | 41% |
 | Warrior with a torch, light map (control) | equal | identical | identical |
 | Warrior, an orc 1 grid away has left (control) | forgotten | identical | identical |
 | Warrior with a torch, only distance 2 unknown | not explored | not explored | explored |
@@ -23,6 +25,9 @@ A character stands in a dark dead-end corridor at depth 5.
 
 Output: [base](base.txt), [Necromancer fix](necrosight.txt), [both](both.txt).
 Gates on all three trees, Debug: no compiler warnings, 986/986 unit, 5/5 frontend.
+
+The first version of the Necromancer fix (`95cddc5ad`) gave 41% in the dark. An external
+review found this, and the case was added.
 
 ## Reproduce
 
