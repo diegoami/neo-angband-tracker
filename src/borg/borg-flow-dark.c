@@ -38,10 +38,12 @@
 /*
  * Determine if a grid is "interesting" (and should be explored)
  *
- * A grid is "interesting" if it is a closed door, rubble, hidden treasure,
- * or a visible trap, or an "unknown" grid.
+ * A grid is "interesting" if it is a closed door, rubble, a visible trap,
+ * or an "unknown" grid,
  * or a non-perma-wall adjacent to a perma-wall. (GCV)
  *
+ * Veins are not, because borg_play_step() does not dig them while exploring.
+ * See borg_flow_vein() for those.
  */
 static bool borg_flow_dark_interesting(int y, int x)
 {
@@ -61,28 +63,6 @@ static bool borg_flow_dark_interesting(int y, int x)
     if (ag->feat < FEAT_SECRET && ag->feat != FEAT_CLOSED)
         return false;
 
-    /* Explore "known treasure" */
-    if ((ag->feat == FEAT_MAGMA_K) || (ag->feat == FEAT_QUARTZ_K)) {
-        /* Do not dig when confused */
-        if (borg.trait[BI_ISCONFUSED])
-            return false;
-
-        /* Do not bother if super rich */
-        if (borg.trait[BI_GOLD] >= 100000)
-            return false;
-
-        /* Not when darkened */
-        if (borg.trait[BI_LIGHT] == 0)
-            return false;
-
-        /* don't try to dig if we can't */
-        if (!borg_can_dig(false, ag->feat))
-            return false;
-
-        /* Okay */
-        return true;
-    }
-
     /* "Vaults" Explore non perma-walls adjacent to a perma wall */
     if (ag->feat == FEAT_GRANITE || ag->feat == FEAT_MAGMA
         || ag->feat == FEAT_QUARTZ) {
@@ -93,6 +73,10 @@ static bool borg_flow_dark_interesting(int y, int x)
 
         /* hack and cheat.  No vaults  on this level */
         if (!borg.status.vault)
+            return false;
+
+        /* borg_flow_vault() takes over nearby, if we can dig quartz */
+        if (!borg_can_dig(false, FEAT_QUARTZ))
             return false;
 
         /* make sure we can dig */
