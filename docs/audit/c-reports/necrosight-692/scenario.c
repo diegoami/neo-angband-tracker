@@ -10,6 +10,7 @@
  *   fail      level 1 Necromancer in the dark: is the borg's failure rate for
  *             Nether Bolt the game's?
  *   faillit   the same on a permanently lit grid
+ *   failoff   as fail, while the borg imagines standing off the map
  *   torch     Warrior with a Wooden Torch: same comparison as sweep (control)
  *   gonetorch Warrior, monster at distance 1 leaves (control)
  *   frontier  Warrior with a torch, only the grid at distance 2 is unknown
@@ -178,7 +179,10 @@ static int scenario_light(void *state)
         player->upkeep->update |= PU_UPDATE_VIEW;
         update_stuff(player);
         borg_notice(true);
+        /* borg_flow_kill_aim() imagines standing elsewhere, even off the map */
+        if (streq(mode, "failoff")) borg.c = loc(5, H + 20);
         int game = spell_chance(0), est = borg_spell_fail_rate(NETHER_BOLT);
+        borg.c = player->grid;
         printf("OUTCOME mode=%s level=%d grid_lit=%d game_fail=%d borg_fail=%d %s\n", mode, player->lev,
             square_islit(cave, player->grid), game, est, game == est ? "ok" : "WRONG");
         require(square_islit(cave, player->grid) == streq(mode, "faillit"));
