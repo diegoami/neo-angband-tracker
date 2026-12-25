@@ -1,11 +1,15 @@
 # sellrefused-713: trying forever to sell what the shops refuse
 
-Native evidence for [issue 713](https://github.com/diegoami/neo-angband-tracker/issues/713). Fix: `ce40609cb09097ef5ba7575a9ac2b8e7bbd298a9` (`task/sellrefused-713`).
+Native evidence for [issue 713](https://github.com/diegoami/neo-angband-tracker/issues/713). Fix: `426c0e67c99897d8ca27f6db77549e3442ce2ba5` (`task/sellrefused-713`).
 
 A level 40 Warrior in town has one spare item and plans a sale with the production
 `borg_think_shop_sell_useless()`. The game prices an Amulet of Inertia <-2> at 0. The
 base plans to sell it, the fix does not. A Dagger and a Spear are sold on both.
 Output: [before](before.txt), [after](after.txt).
+
+The first version (`ce40609cb`) asked for the price whenever an item was examined, and its
+fixture lacked an include that newer compilers require. Both were pointed out by an external
+review and are changed.
 
 Limits: the plan is tested, not the visit to the shop. The endless loop itself was seen
 in a headless game of a test build.
